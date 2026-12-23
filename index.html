@@ -1,795 +1,356 @@
-
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#fcfcfd" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="下雪工具箱" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="下雪的码单器、老板扣卡管理系统、订单整理计算器和冰箱管家。打开网页版、下载安卓应用或复制链接。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="下雪工具箱">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23295cbe'/%3E%3Cpath d='M16 4v24M6 10l20 12M6 22l20-12M12 7l4 4 4-4M12 25l4-4 4 4M6 15l5-2-1-5M22 24l-1-5 5-2M6 17l5 2-1 5M22 8l-1 5 5 2' fill='none' stroke='white' stroke-width='1.7'/%3E%3C/svg%3E">
   <title>下雪工具箱</title>
   <style>
     :root {
-      color-scheme: light;
-      --bg: #f8f9fa;
-      --card: rgba(255, 255, 255, 0.75);
-      --card-solid: #ffffff;
-      --text: #1a1a1a;
-      --muted: #6e6e73;
-      --muted-2: #86868b;
-      --line: rgba(0, 0, 0, 0.04);
-      --line-strong: rgba(0, 0, 0, 0.08);
-      --blue: #0066cc;
-      --blue-bg: #f5f9ff;
-      --fill: #f2f2f7;
-      --fill-2: #fcfcfd;
-      --shadow-sm: 0 2px 8px rgba(0,0,0,.02);
-      --shadow-md: 0 12px 30px rgba(0,0,0,.03);
-      --shadow-lg: 0 20px 40px rgba(0,0,0,.06);
-      --radius-lg: 24px;
-      --radius-md: 16px;
-      --radius-sm: 12px;
+      color-scheme:light;
+      --ink:#192236; --muted:#56637a; --blue:#2558ab; --line:#e1e6ef; --fill:#f1f4f9;
+      font: 100%/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;
+      color:var(--ink); background:#f5f7fb; -webkit-text-size-adjust:100%;
     }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: auto; -webkit-font-smoothing: antialiased; }
-    
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif;
-      color: var(--text);
-      background: radial-gradient(circle at 50% 0%, #ffffff 0%, var(--bg) 70%);
-      text-rendering: optimizeLegibility;
+    * {box-sizing:border-box}
+    body,h1,h2,p {margin:0}
+    body.lock {overflow:hidden}
+    a,button,summary {
+      color:inherit; font:inherit; cursor:pointer; text-decoration:none; touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
     }
-
-    body.modal-open { overflow: hidden; }
-    a { color: inherit; text-decoration: none; }
-    button, input { font: inherit; border: 0; outline: none; }
-    button { cursor: pointer; background: none; }
-    a, button, input { -webkit-tap-highlight-color: transparent; }
-
-    .page {
-      width: min(680px, 100%);
-      margin: 0 auto;
-      padding: calc(24px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+    button {border:none; padding:0; background:none}
+    :focus-visible {outline:3px solid #4585de; outline-offset:2px}
+    svg {display:block; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8}
+    main {
+      width:min(100%,740px); margin:auto;
+      padding:calc(32px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
+              calc(30px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
     }
-
-    /* Hero Section */
-    .hero {
-      text-align: center;
-      padding: 14px 0 24px;
+    header,.intro,.head,.bar,.row,#openGuide,summary {display:flex;align-items:center;gap:14px}
+    header,.bar,summary {justify-content:space-between}
+    header {margin:6px 4px 26px}
+    h1 {font-size:clamp(1.62rem,5vw,2rem);letter-spacing:-.04em;line-height:1.25}
+    header svg {color:#3570c7;width:36px}
+    header small {color:var(--muted);font-weight:500;letter-spacing:.05em}
+    article {
+      padding:22px 24px; margin-bottom:16px; background:white;
+      border:1px solid var(--line);border-radius:21px;box-shadow:0 3px 9px #23375a05;
     }
-    
-    /* 优雅高级的大标题 */
-    h1 {
-      margin: 0 0 14px;
-      font-size: clamp(36px, 9vw, 46px);
-      line-height: 1.15;
-      letter-spacing: -0.03em;
-      font-weight: 800;
-      background: linear-gradient(135deg, #1a1a1a 30%, #4a4a4a 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+    .head {margin-bottom:16px}
+    .head svg,#openGuide svg {width:50px;padding:10px;border-radius:15px;color:var(--tone);background:var(--tint)}
+    #madan {--tone:#335dc2;--tint:#eaf0ff}
+    #ccm {--tone:#8c5520;--tint:#fff0da}
+    #fridge {--tone:#12724b;--tint:#def5e9}
+    h2 {font-size:1.15rem;line-height:1.36}
+    p {font-size:.875rem;color:var(--muted)}
+    .head p {margin-top:4px;text-wrap:pretty}
+    .more,.close {flex:none;width:44px;height:44px;border-radius:12px;color:var(--muted);font-size:1.4rem}
+    .more {margin-left:auto;margin-right:-9px;letter-spacing:2px;font-size:.94rem;font-weight:700}
+    .actions {display:flex;gap:10px}
+    .btn,.copy {
+      display:flex;align-items:center;justify-content:center;min-height:45px;
+      border-radius:12px;background:var(--fill);font-weight:550;font-size:.91rem;
+      flex:1;text-align:center;padding:6px;line-height:1.4;
     }
-    .subtitle {
-      margin: 0 0 14px;
-      color: var(--muted-2);
-      font-size: clamp(14px, 3.5vw, 16px);
-      line-height: 1.5;
-      font-weight: 400;
+    .web {background:var(--ink);color:white}
+    .share,.copy {background:white;border:1px solid #d7deea}
+    details {border-top:1px solid var(--line);margin-top:15px}
+    details:not([open]) {margin-bottom:-12px}
+    summary {min-height:46px;list-style:none;font-size:.86rem;color:var(--muted)}
+    summary::-webkit-details-marker {display:none}
+    summary::after {content:"";margin-right:7px;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+    details[open] summary::after {transform:rotate(225deg)}
+    details .actions {margin-top:6px}
+    details .web {background:#eaf1fe;color:var(--blue)}
+    #openGuide {width:100%;padding:12px 8px; text-align:left;font-size:.9rem;color:var(--muted);gap:10px}
+    #openGuide svg {width:24px;padding:0;color:var(--blue)}
+    #openGuide span {color:var(--blue);margin-left:auto;font-weight:550}
+    @media (hover:hover) {
+      .btn:hover,.copy:hover {filter:brightness(.94)}
+      .more:hover,.close:hover {background:var(--fill)}
+      #openGuide:hover,summary:hover {color:var(--blue)}
     }
-    /* 副标题小标签 */
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 14px;
-      border-radius: 999px;
-      color: var(--muted);
-      background: #ffffff;
-      font-size: 12px;
-      font-weight: 500;
-      box-shadow: var(--shadow-sm);
-      border: 1px solid rgba(0,0,0,0.02);
-      letter-spacing: 0.02em;
+    button:active,a:active,summary:active {opacity:.74}
+    @media (max-width:540px) {
+      main {padding:calc(18px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+      header {margin:6px 3px 20px}
+      .intro,.head {gap:11px}
+      header svg {width:31px}
+      article {padding:17px 16px;margin-bottom:12px;border-radius:19px}
+      .head {margin-bottom:14px}
+      .head svg {width:44px;padding:8px;border-radius:13px}
+      .head p {font-size:.81rem}
+      .more {margin-right:-10px}
+      h2 {font-size:1.08rem}
+      .actions {gap:7px}
+      .btn {font-size:.86rem;padding-inline:3px}
+      #openGuide {padding:10px 4px;font-size:.84rem}
     }
-
-    /* Stack & Card Layout */
-    .stack { display: grid; gap: 24px; }
-
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-md);
-      padding: 28px;
-      transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.3s ease;
+    @media (max-width:359px) {
+      main {padding-inline:10px}
+      article {padding:14px 12px}
+      .head {gap:8px}
+      .head svg {width:38px;padding:7px}
+      .btn {font-size:.8rem}
+      .actions {gap:5px}
+      #openGuide {font-size:.8rem;gap:5px}
     }
-    .card:hover {
-      box-shadow: var(--shadow-lg);
+    dialog {
+      border:none;padding:0;margin:auto;background:transparent;color:var(--ink);
+      width:min(92vw,460px);max-height:92vh;max-height:92dvh;overscroll-behavior:contain;
+      border-radius:21px;
     }
-
-    .tool-card { display: grid; gap: 20px; }
-    
-    .tool-title {
-      margin: 0 0 6px;
-      font-size: 20px;
-      line-height: 1.3;
-      letter-spacing: -0.02em;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .desc {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    /* Actions buttons */
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-.btn {
-      min-height: 46px;
-      border-radius: var(--radius-sm);
-      background: var(--fill);
-      color: var(--text);
-      font-weight: 500;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 0 16px;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .btn:hover { background: rgba(0,0,0,0.06); }
-    .btn:active { transform: scale(.98); opacity: 0.85; }
-    
-    .btn.primary {
-      background: var(--text);
-      color: white;
-    }
-    .btn.primary:hover { background: #333333; }
-    .btn.primary:active { background: #000000; }
-    
-    .btn.outline {
-      background: transparent;
-      border: 1px solid var(--line-strong);
-      color: var(--muted);
-    }
-    .btn.outline:hover { background: var(--fill-2); color: var(--text); }
-
-    /* Links Box */
-    .link-box {
-      display: grid;
-      gap: 0;
-      overflow: hidden;
-      border-radius: var(--radius-md);
-      background: rgba(0, 0, 0, 0.015);
-      padding: 4px 0;
-    }
-    .link-row {
-      display: grid;
-      grid-template-columns: 70px 1fr auto;
-      gap: 12px;
-      align-items: center;
-      min-width: 0;
-      padding: 12px 16px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .link-label { font-weight: 500; color: var(--text); }
-    .url {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--muted-2);
-    }
-    .mini-copy {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      color: var(--muted-2);
-      transition: all 0.2s;
-    }
-    .mini-copy:hover { background: var(--fill); color: var(--text); }
-
-    /* Tip Card (Apple Tips) */
-    .tip-card { display: grid; gap: 20px; }
-    .tip-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 20px;
-    }
-    .tip-text b { color: var(--text); font-weight: 600; }
-    
-    .steps {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr auto 1fr;
-      gap: 8px;
-      align-items: center;
-      margin-top: 8px;
-    }
-    .step {
-      min-height: 44px;
-      border-radius: var(--radius-sm);
-      background: var(--fill-2);
-      border: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text);
-      font-weight: 500;
-      font-size: 12px;
-      text-align: center;
-      padding: 6px 12px;
-      box-shadow: var(--shadow-sm);
-    }
-    .arrow { color: var(--muted-2); font-size: 14px; font-weight: 300; }
-
-    /* Footer */
-    .footer {
-      margin-top: 16px;
-      padding: 20px;
-      color: var(--muted-2);
-      text-align: center;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(32px + env(safe-area-inset-bottom));
-      transform: translateX(-50%) translateY(12px);
-      padding: 10px 20px;
-      border-radius: 999px;
-      background: rgba(26, 26, 26, 0.96);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: white;
-      font-size: 13px;
-      font-weight: 500;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 50;
-      white-space: nowrap;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    /* Modal / Popup */
-    .modal {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(0, 0, 0, 0.15);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-    }
-    .modal.show { opacity: 1; pointer-events: auto; }
-    .modal[hidden] { display: none; }
-    
-    .modal-panel {
-      width: min(520px, 100%);
-      max-height: 80vh;
-      overflow: auto;
-      border-radius: var(--radius-lg);
-      background: #ffffff;
-      box-shadow: var(--shadow-lg);
-      padding: 28px;
-      transform: scale(0.96) translateY(8px);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .modal.show .modal-panel { transform: scale(1) translateY(0); }
-    
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--line-strong);
-    }
-    .modal-head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-    .close {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: var(--fill);
-      font-size: 20px;
-      color: var(--muted);
-      display: grid;
-      place-items: center;
-      transition: background 0.2s;
-    }
-    .close:hover { background: rgba(0,0,0,0.08); color: var(--text); }
-    
-    .guide { display: grid; gap: 16px; margin-top: 20px; }
-    .guide-item {
-      display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 16px;
-      padding: 16px;
-      border-radius: var(--radius-md);
-      background: var(--fill-2);
-      border: 1px solid var(--line);
-    }
-    .num {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: var(--text);
-      color: white;
-      font-weight: 600;
-      font-size: 12px;
-    }
-    .guide-item h3 { margin: 0 0 4px; font-size: 14px; color: var(--text); font-weight: 600; }
-    .guide-item p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 13px; }
-    
-    .mock-share {
-      margin-top: 12px;
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      border: 1px solid var(--line-strong);
-      background: #fff;
-    }
-    .mock-row { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--text); font-weight: 500; font-size: 13px; }
-    .mock-row:first-child { border-top: 0; }
-    .mock-row.highlight { color: var(--blue); background: var(--blue-bg); }
-    
-    .modal-note {
-      margin-top: 16px;
-      padding: 14px;
-      border-radius: var(--radius-sm);
-      background: #fff6e5;
-      color: #7a5813;
-      line-height: 1.5;
-      font-size: 12px;
-    }
-
-    /* 外部浏览器引导浮层（微信/QQ 内置浏览器） */
-    .ob-mask {
-      position: fixed;
-      inset: 0;
-      z-index: 45;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
-    }
-    .ob-mask.show { opacity: 1; pointer-events: auto; }
-    .ob-mask[hidden] { display: none; }
-
-    .ob-arrow {
-      position: fixed;
-      top: calc(16px + env(safe-area-inset-top));
-      right: 20px;
-      width: 52px;
-      height: 52px;
-      color: #ffffff;
-      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
-      animation: ob-float 1.6s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes ob-float {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(6px, -4px); }
-    }
-
-    .ob-panel {
-      width: min(400px, 100%);
-      border-radius: var(--radius-lg);
-      background: #ffffff;
-      box-shadow: var(--shadow-lg);
-      padding: 24px;
-      display: grid;
-      gap: 14px;
-      transform: scale(0.96) translateY(8px);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .ob-mask.show .ob-panel { transform: scale(1) translateY(0); }
-    .ob-panel h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; text-align: center; }
-    .ob-reason { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; }
-
-    .ob-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-    .ob-step {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 46px;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--fill-2);
-      border: 1px solid var(--line);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-    }
-    .ob-dots { font-weight: 800; letter-spacing: 0.5px; }
-    .ob-menu { color: var(--blue); font-weight: 600; }
-
-    .ob-url-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 8px 8px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--fill);
-      min-width: 0;
-    }
-    .ob-url-row .url { flex: 1; }
-
-    .ob-note {
-      margin: 0;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--blue-bg);
-      color: var(--blue);
-      font-size: 12px;
-      line-height: 1.5;
-      text-align: center;
-    }
-
-    /* Responsive adjustments */
-    @media (max-width: 580px) {
-      .actions { grid-template-columns: 1fr; gap: 8px; }
-      .steps { grid-template-columns: 1fr; gap: 4px; }
-      .arrow { transform: rotate(90deg); margin: 4px 0; }
-      .tip-head { flex-direction: column; align-items: stretch; gap: 14px; }
-      .tip-head .btn { width: 100%; }
-      .card { padding: 20px; }
-      .ob-panel { padding: 20px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
-    }
+    dialog:not([open]) {display:none}
+    dialog::backdrop {background:#101a2c77}
+    dialog.fallback {position:fixed;inset:0;z-index:2;overflow:auto;height:fit-content;box-shadow:0 0 0 100vmax #101a2c77}
+    .panel {padding:15px 19px 19px;background:white}
+    .bar {margin-bottom:10px}
+    .close {margin-right:-7px}
+    .row {margin-top:10px;gap:8px}
+    .row div {min-width:0;flex:1}
+    .url {display:block;overflow-wrap:anywhere;font-size:.84rem;color:var(--blue);user-select:all}
+    .copy {flex:none;min-width:60px}
+    ol {padding-left:1.4em;margin:12px 0;line-height:1.7}
+    li+li {margin-top:10px}
+    li svg {display:inline-block;width:21px;color:var(--blue);vertical-align:middle}
+    .hint {background:var(--fill);padding:12px;border-radius:12px}
+    .panel .btn {margin-top:18px;width:100%}
+    output {display:block;color:var(--blue);font-size:.88rem;text-align:center;margin-top:12px}
+    output:empty {display:none}
+    #toast {position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+      max-width:90vw;width:max-content;background:var(--ink);color:white;border-radius:15px;padding:10px 16px;pointer-events:none}
   </style>
+  <noscript><style>.more,.share,#openGuide {display:none}</style></noscript>
 </head>
 <body>
-  <main class="page">
-    <section class="hero" aria-labelledby="page-title">
-      <h1 id="page-title">下雪工具箱</h1>
-      <p class="subtitle">网页版 · 安卓 APP · 轻量化快捷入口</p>
-      <div class="eyebrow">🛰️ srhovo</div>
-    </section>
-
-    <section class="stack" aria-label="工具入口">
-      <article class="card tool-card" data-tool="码单器">
-        <div class="tool-head">
-          <h2 class="tool-title">码单器</h2>
-          <p class="desc">高效的数据转换与对单工具，支持全平台适配。</p>
-        </div>
-
-        <div class="actions">
-          <a class="btn" href="https://madan.pages.dev">打开微信/浏览器网页版</a>
-          <a class="btn primary" href="https://www.pgyer.com/madanqi-android" data-open-browser>下载安卓 APP</a>
-          <button class="btn outline" type="button" data-copy="码单器\n网页版：https://https://madan.pages.dev/\n安卓APP：https://www.pgyer.com/madanqi-android">复制链接</button>
-        </div>
-
-        <div class="link-box" aria-label="码单器链接信息">
-          <div class="link-row">
-            <span class="link-label">网页版</span>
-            <span class="url">https://madan.pages.dev/</span>
-            <button class="mini-copy" type="button" aria-label="复制码单器网页版链接" data-copy="https://madan.pages.dev/">⧉</button>
-          </div>
-          <div class="link-row">
-            <span class="link-label">APP</span>
-            <span class="url">https://www.pgyer.com/madanqi-android</span>
-            <button class="mini-copy" type="button" aria-label="复制码单器安卓 APP 链接" data-copy="https://www.pgyer.com/madanqi-android">⧉</button>
-          </div>
-        </div>
-      </article>
-
-      <article class="card tool-card" data-tool="订单整理计算器">
-        <div class="tool-head">
-          <h2 class="tool-title">订单整理计算器</h2>
-          <p class="desc">快捷整理海量订单，提供精准数据看板与计算支撑。</p>
-        </div>
-
-        <div class="actions">
-          <a class="btn" href="https://xiaxueorca.pages.dev/">打开网页版</a>
-          <a class="btn primary" href="https://www.pgyer.com/xueorca" data-open-browser>下载安卓 APP</a>
-          <button class="btn outline" type="button" data-copy="订单整理计算器\n网页版：https://xiaxueorca.pages.dev/\n安卓APP：https://www.pgyer.com/xueorca">复制链接</button>
-        </div>
-
-        <div class="link-box" aria-label="订单整理计算器链接信息">
-          <div class="link-row">
-            <span class="link-label">网页版</span>
-            <span class="url">https://xiaxueorca.pages.dev/</span>
-            <button class="mini-copy" type="button" aria-label="复制订单整理计算器网页版链接" data-copy="https://xiaxueorca.pages.dev/">⧉</button>
-          </div>
-          <div class="link-row">
-            <span class="link-label">APP</span>
-            <span class="url">https://www.pgyer.com/xueorca</span>
-            <button class="mini-copy" type="button" aria-label="复制订单整理计算器安卓 APP 链接" data-copy="https://www.pgyer.com/xueorca">⧉</button>
-          </div>
-        </div>
-      </article>
-
-      <article class="card tool-card" data-tool="老板扣卡管理系统">
-      <div class="tool-head">
-        <h2 class="tool-title">老板扣卡管理系统</h2>
-        <p class="desc">老板余额、充值、扣款与消费记录管理，支持订单提取和数据备份。</p>
+  <main>
+    <header>
+      <div class="intro">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v28M4 9l24 14M4 23 28 9M12 5l4 4 4-4M12 27l4-4 4 4M3 14l7-2-2-7M24 27l-2-7 7-2M3 18l7 2-2 7M24 5l-2 7 7 2"/></svg>
+        <h1>下雪工具箱</h1>
       </div>
-
+      <small>srhovo</small>
+    </header>
+    <article id="madan" data-tool="码单器">
+      <div class="head">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 25V4q0-2 2-2h14q2 0 2 2v21l-3-2-3 2-3-2-3 2-3-2zM9 8h10M9 13h5m4 0h1M9 18h5m4 0h1"/></svg>
+        <div><h2>码单器</h2><p>提取昵称，算价并生成订单。</p></div>
+        <button class="more" data-links aria-label="查看并单独复制码单器链接">•••</button>
+      </div>
       <div class="actions">
-        <a class="btn" href="https://xiaxueccm.pages.dev/">打开网页版</a>
-        <a class="btn primary" href="https://www.pgyer.com/xueccm" data-open-browser>下载安卓 APP</a>
-        <button class="btn outline" type="button" data-copy="老板扣卡管理系统
-网页版：https://xiaxueccm.pages.dev/
-安卓APP：https://www.pgyer.com/xueccm">复制链接</button>
-      </div>
-
-      <div class="link-box" aria-label="老板扣卡管理系统链接信息">
-        <div class="link-row">
-          <span class="link-label">网页版</span>
-          <span class="url">https://xiaxueccm.pages.dev/</span>
-          <button class="mini-copy" type="button" aria-label="复制老板扣卡管理系统网页版链接" data-copy="https://xiaxueccm.pages.dev/">⧉</button>
-        </div>
-        <div class="link-row">
-          <span class="link-label">APP</span>
-          <span class="url">https://www.pgyer.com/xueccm</span>
-          <button class="mini-copy" type="button" aria-label="复制老板扣卡管理系统安卓 APP 链接" data-copy="https://www.pgyer.com/xueccm">⧉</button>
-        </div>
+        <a class="btn web" aria-label="打开码单器网页版" href="https://madan.pages.dev/">打开网页版</a>
+        <a class="btn" data-open-browser aria-label="码单器安卓下载" href="https://www.pgyer.com/madanqi-android">安卓下载</a>
+        <button class="btn share" aria-label="复制码单器链接">复制链接</button>
       </div>
     </article>
-
-          <article class="card tip-card" aria-label="苹果用户使用提示">
-        <div class="tip-head">
-          <div>
-            <h2 class="tool-title" style="margin:0 0 6px;">苹果 iOS 用户提示</h2>
-            <p class="desc tip-text">建议使用 <b>Safari</b> 浏览器打开，点击下方“分享”，选择 <b>“添加到主屏幕”</b>，即可获得接近原生 App 的全屏体验。</p>
-          </div>
-          <button class="btn outline" type="button" id="openGuide" style="min-height:40px; font-size:13px;">图文引导</button>
+    <article id="ccm" data-tool="老板扣卡管理系统 · 订单整理计算器">
+      <div class="head">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M23 9V7q0-2-2-2H5q-2 0-2 2v14q0 2 2 2h16q2 0 2-2v-2M3 8h20m2 5h-6a3 3 0 0 0 0 6h6zM20 16h.1M7 13h5"/></svg>
+        <div><h2>老板扣卡管理系统</h2><p>CCM 网页版已整合 ORCA，支持分单扣款与订单结账。</p></div>
+        <button class="more" data-links aria-label="查看并单独复制 CCM 与 ORCA 链接">•••</button>
+      </div>
+      <div class="actions">
+        <a class="btn web" aria-label="打开老板扣卡管理系统网页版" href="https://xiaxueccm.pages.dev/">打开网页版</a>
+        <a class="btn" data-open-browser aria-label="老板扣卡管理系统安卓下载" href="https://www.pgyer.com/xueccm">安卓下载</a>
+        <button class="btn share" aria-label="复制老板扣卡管理系统链接">复制链接</button>
+      </div>
+      <details data-tool="订单整理计算器 · ORCA 独立版">
+        <summary>单独使用 ORCA 订单整理计算器</summary>
+        <div class="actions">
+          <a class="btn web" aria-label="打开 ORCA 独立网页版" href="https://xiaxueorca.pages.dev/">打开网页版</a>
+          <a class="btn" data-open-browser aria-label="ORCA 独立版安卓下载" href="https://www.pgyer.com/xueorca">安卓下载</a>
+          <button class="btn share" aria-label="复制ORCA 独立版链接">复制链接</button>
         </div>
-        <div class="steps" aria-hidden="true">
-          <div class="step">1. Safari 访问</div>
-          <div class="arrow">→</div>
-          <div class="step">2. 点击分享图标</div>
-          <div class="arrow">→</div>
-          <div class="step">3. 添加到主屏幕</div>
-        </div>
-      </article>
-
-      <footer class="footer">后续程序更新及下载链接变更将在此页面实时同步</footer>
-    </section>
+      </details>
+    </article>
+    <article id="fridge" data-tool="冰箱管家">
+      <div class="head">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="2" width="18" height="23" rx="3"/><path d="M5 11h18M9 6v2m0 7v4m-1 6v1m12-1v1"/></svg>
+        <div><h2>冰箱管家</h2><p>管理库存，按食材找菜谱。</p></div>
+        <button class="more" data-links aria-label="查看并单独复制冰箱管家链接">•••</button>
+      </div>
+      <div class="actions">
+        <a class="btn web" aria-label="打开冰箱管家网页版" href="https://srhovo.github.io/FridgeChef/">打开网页版</a>
+        <button class="btn share" aria-label="复制冰箱管家链接">复制链接</button>
+      </div>
+    </article>
+    <button id="openGuide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>
+      在 iPhone 上添加到主屏幕<span>查看指南 ›</span>
+    </button>
   </main>
-
-  <div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden>
-    <div class="modal-panel">
-      <div class="modal-head">
-        <h2 id="guideTitle">添加到主屏幕指南</h2>
-        <button class="close" type="button" id="closeGuide" aria-label="关闭">×</button>
-      </div>
-      <div class="guide">
-        <div class="guide-item">
-          <div class="num">1</div>
-          <div>
-            <h3>复制链接至 Safari</h3>
-            <p>请勿在微信或内置浏览器直接操作。点击右上角选择“在 Safari 中打开”。</p>
-          </div>
-        </div>
-        <div class="guide-item">
-          <div class="num">2</div>
-          <div>
-            <h3>点击底部的“分享”按钮</h3>
-            <p>即正下方带有向上箭头的方块图标。</p>
-            <div class="mock-share" aria-hidden="true">
-              <div class="mock-row highlight">分享...</div>
-              <div class="mock-row">添加到书签</div>
-            </div>
-          </div>
-        </div>
-        <div class="guide-item">
-          <div class="num">3</div>
-          <div>
-            <h3>选择“添加到主屏幕”</h3>
-            <p>滑动菜单找到“添加到主屏幕”，点击确认即可在桌面生成独立图标。</p>
-            <div class="mock-share" aria-hidden="true">
-              <div class="mock-row highlight">添加到主屏幕</div>
-              <div class="mock-row">打印</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-note">配置完成后，你可以在桌面直接启动，并享受无浏览器边框的沉浸式操作体验。</div>
+  <dialog id="sheet" aria-labelledby="title">
+    <div class="panel">
+      <div class="bar"><h2 id="title"></h2><button class="close" aria-label="关闭" autofocus>×</button></div>
+      <div id="content"></div>
+      <output></output>
     </div>
-  </div>
-
-  <div class="ob-mask" id="obMask" role="dialog" aria-modal="true" aria-labelledby="obTitle" hidden>
-    <svg class="ob-arrow" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <path d="M10 38 L38 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-      <path d="M38 26 V10 H22" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <div class="ob-panel">
-      <h2 id="obTitle">请在浏览器中打开后继续</h2>
-      <p class="ob-reason" id="obReason">微信内置浏览器暂不支持直接下载安装包</p>
-      <ol class="ob-steps">
-        <li class="ob-step"><span class="num">1</span><span>点击右上角 <span class="ob-dots">···</span> 菜单</span></li>
-        <li class="ob-step"><span class="num">2</span><span>选择「<span class="ob-menu" id="obMenuName">在浏览器打开</span>」</span></li>
-      </ol>
-      <p class="ob-note">打开后将自动继续前往下载页面，无需重新点击</p>
-      <div class="ob-url-row">
-        <span class="url" id="obUrl"></span>
-        <button class="mini-copy" type="button" id="obCopy" aria-label="复制下载链接">⧉</button>
-      </div>
-      <button class="btn primary" type="button" id="obClose">知道了</button>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
-
+  </dialog>
+  <output id="toast"></output>
   <script>
-    (() => {
-      'use strict';
-      const toast = document.getElementById('toast');
-      let toastTimer = 0;
+  (() => {
+    'use strict'
+    const $ = id => document.getElementById(id)
+    const sheet = $('sheet'), content = $('content')
+    let opener, timer, currentDownload = ''
+    const isApp = a => a.hasAttribute('data-open-browser')
+    const label = a => isApp(a) ? '安卓 APP' : '网页版'
 
-      function showToast(message){
-        toast.textContent = message;
-        toast.classList.add('show');
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => toast.classList.remove('show'), 1600);
+    function message(text) {
+      const target = sheet.hasAttribute('open') ? sheet.querySelector('output') : $('toast')
+      clearTimeout(timer)
+      target.textContent = text
+      timer = setTimeout(() => { target.textContent = '' }, 2100)
+    }
+
+    function open(title, html) {
+      $('toast').textContent = sheet.querySelector('output').textContent = ''
+      $('title').textContent = title
+      content.innerHTML = html
+      if (sheet.hasAttribute('open')) {
+        sheet.scrollTop = 0
+        return
       }
-
-      function fallbackCopy(text){
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        let ok = false;
-        try{ ok = document.execCommand('copy'); } catch(err){}
-        textarea.remove();
-        return ok;
+      opener = document.activeElement
+      document.body.classList.add('lock')
+      if (sheet.showModal) sheet.showModal()
+      else {
+        sheet.className = 'fallback'
+        sheet.setAttribute('open','')
+        sheet.querySelector('.close').focus()
       }
-
-      async function copyText(text){
-        let copied = false;
-        if(navigator.clipboard && window.isSecureContext){
-          try { await navigator.clipboard.writeText(text); copied = true; } catch(err){}
+      sheet.scrollTop = 0
+    }
+    function clearDownload() {
+      if (!location.hash.startsWith('#dl=')) return
+      try { history.replaceState(history.state, '', location.pathname + location.search) }
+      catch { location.hash = '' }
+    }
+    function close() {
+      if (currentDownload) clearDownload()
+      currentDownload = ''
+      if (sheet.close) sheet.close()
+      else sheet.removeAttribute('open')
+      document.body.classList.remove('lock')
+      content.textContent = ''
+      if (opener) opener.focus({preventScroll:true})
+    }
+    function linkRow(name, url) {
+      const row = document.createElement('div')
+      row.className = 'row'
+      row.innerHTML = '<div><b></b><span class="url"></span></div><button class="copy">复制</button>'
+      row.querySelector('b').textContent = name
+      row.querySelector('.url').textContent = url
+      row.querySelector('button').setAttribute('aria-label','复制' + name + '链接')
+      content.appendChild(row)
+    }
+    async function copy(text) {
+      let ok = false
+      try {
+        if (window.isSecureContext && navigator.clipboard) {
+          await navigator.clipboard.writeText(text)
+          ok = true
         }
-        if(!copied){ copied = fallbackCopy(text); }
-        showToast(copied ? '链接已成功复制' : '复制失败，请长按链接手动复制');
+      } catch {}
+      if (!ok) {
+        const field = document.createElement('textarea')
+        field.readOnly = true
+        field.value = text
+        field.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'
+        const focus = document.activeElement
+        const host = sheet.hasAttribute('open') ? sheet : document.body
+        host.appendChild(field)
+        try { field.select(); field.setSelectionRange(0,text.length); ok = document.execCommand('copy') } catch {}
+        field.remove()
+        if (focus) focus.focus({preventScroll:true})
       }
-
-      document.querySelectorAll('[data-copy]').forEach((btn) => {
-        btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy') || ''));
-      });
-
-      // ===== 微信/QQ 等内置浏览器：引导跳转外部浏览器打开下载链接 =====
-      const obMask = document.getElementById('obMask');
-      const obUrlEl = document.getElementById('obUrl');
-      const obReason = document.getElementById('obReason');
-      const obMenuName = document.getElementById('obMenuName');
-      const obCopyBtn = document.getElementById('obCopy');
-      const obCloseBtn = document.getElementById('obClose');
-      let obHideTimer = 0;
-
-      // 仅拦截移动端微信 / QQ 聊天内嵌浏览器；桌面版微信/QQ 与常规浏览器保持默认跳转
-      function detectRestrictedWebview(){
-        const ua = navigator.userAgent || '';
-        if(!/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return '';
-        if(/MicroMessenger/i.test(ua)) return 'wechat';
-        if(/\bQQ\/\d/i.test(ua)) return 'qq';
-        return '';
+      if (!ok && !sheet.hasAttribute('open')) {
+        open('手动复制','<p>请长按下方文字复制。</p><pre class="url" style="white-space:pre-wrap"></pre>')
+        content.lastChild.textContent = text
+      } else message(ok ? '链接已复制' : '请长按链接手动复制')
+    }
+    function webview() {
+      const ua = navigator.userAgent
+      if (!/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return ''
+      if (/MicroMessenger/i.test(ua)) return '微信'
+      return /\bQQ\/\d/i.test(ua) ? 'QQ' : ''
+    }
+    function promptDownload(url, app) {
+      currentDownload = url
+      const browser = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'Safari' : '浏览器'
+      open('请在浏览器中继续下载',
+        '<p>' + app + ' 内暂不支持直接安装安卓应用。</p>' +
+        '<ol><li>轻点右上角的「···」。</li><li>选择「在' + browser + '中打开」，继续前往下载页。</li></ol>')
+      linkRow('安卓下载',url)
+      content.insertAdjacentHTML('beforeend','<button class="btn web" data-close>知道了</button>')
+    }
+    // Only resume a download explicitly listed in this page, including old shared fragments.
+    function resume() {
+      if (!location.hash.startsWith('#dl=')) {
+        if (currentDownload) close()
+        return
       }
-
-      function parseDlHash(){
-        const m = /^#dl=(.+)$/.exec(location.hash || '');
-        if(!m) return '';
-        try { return decodeURIComponent(m[1]); } catch(err){ return m[1]; }
+      let url
+      try { url = decodeURIComponent(location.hash.slice(4)) } catch {}
+      const allowed = [...document.querySelectorAll('a[data-open-browser]')].find(a => a.href === url)
+      if (!allowed) {
+        clearDownload()
+        if (currentDownload) close()
+        return
       }
+      const app = webview()
+      if (!app) { clearDownload(); location.replace(allowed.href) }
+      else if (currentDownload !== allowed.href) promptDownload(allowed.href,app)
+    }
 
-      function showObMask(url){
-        const env = detectRestrictedWebview();
-        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-        obUrlEl.textContent = url;
-        obReason.textContent = env === 'qq'
-          ? 'QQ 内置浏览器暂不支持直接下载安装包'
-          : '微信内置浏览器暂不支持直接下载安装包';
-        obMenuName.textContent = isIOS ? '在 Safari 中打开' : '在浏览器打开';
-        window.clearTimeout(obHideTimer);
-        obMask.hidden = false;
-        document.body.classList.add('modal-open');
-        requestAnimationFrame(() => obMask.classList.add('show'));
-      }
-
-      function hideObMask(){
-        obMask.classList.remove('show');
-        document.body.classList.remove('modal-open');
-        obHideTimer = window.setTimeout(() => { obMask.hidden = true; }, 300);
-      }
-
-      obCopyBtn.addEventListener('click', () => copyText(obUrlEl.textContent || ''));
-      obCloseBtn.addEventListener('click', hideObMask);
-      obMask.addEventListener('click', (e) => { if(e.target === obMask) hideObMask(); });
-
-      // 点击“下载安卓 APP”：受限环境拦截跳转，改为引导浮层 + hash 记录目标链接
-      document.querySelectorAll('a[data-open-browser]').forEach((link) => {
-        link.addEventListener('click', (e) => {
-          const url = link.getAttribute('href') || '';
-          if(!url || !detectRestrictedWebview()) return; // 常规环境：保持原生跳转
-          e.preventDefault();
-          // 目标链接写入 hash：用户“在浏览器打开”本页后自动续跳到下载页
-          location.hash = 'dl=' + encodeURIComponent(url);
-          showObMask(url);
-        });
-      });
-
-      // 续跳：常规浏览器直接运行目标网址；仍在内置浏览器则继续展示引导
-      // 覆盖首次加载与同文档 hash 变化（如外部粘贴带 #dl 的链接）
-      function continueDl(){
-        const url = parseDlHash();
-        if(!url) return;
-        if(detectRestrictedWebview()){
-          showObMask(url);
-        } else {
-          try { history.replaceState(null, '', location.pathname + location.search); } catch(err){}
-          location.replace(url);
+    document.addEventListener('click', event => {
+      const el = event.target.closest('button,a,dialog')
+      if (!el) return
+      if (el === sheet) {
+        if (event.target === sheet) close()
+      } else if (el.matches('.close,[data-close]')) close()
+      else if (el.id === 'openGuide') {
+        open('添加到主屏幕',
+          '<ol><li>用 Safari 打开工具箱或要保存的工具。</li>' +
+          '<li>轻点分享 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>，或从「···」里选分享。</li>' +
+          '<li>选择「添加到主屏幕」，再点「添加」。</li></ol><p class="hint">如果正在使用微信或 QQ，请先从右上角菜单选择在 Safari 中打开。</p>')
+      } else if (el.hasAttribute('data-links')) {
+        const card = el.closest('article')
+        open(card.querySelector('h2').textContent,'<p>选择要复制的链接，也可以长按网址。</p>')
+        for (const a of card.querySelectorAll('a')) {
+          linkRow((a.closest('details') ? 'ORCA 独立版 · ' : '') + label(a),a.href)
         }
+      } else if (el.matches('.copy')) copy(el.parentElement.querySelector('.url').textContent)
+      else if (el.matches('.share')) {
+        const group = el.closest('[data-tool]')
+        const links = [...el.parentElement.querySelectorAll('a')]
+        if (links.length === 1) return copy(links[0].href)
+        const lines = links.map(a => label(a) + ' ' + a.href)
+        copy([group.dataset.tool,...lines].join('\n'))
+      } else if (isApp(el)) {
+        const app = webview()
+        if (!app) return
+        event.preventDefault()
+        // Keep a resumable URL without adding a duplicate history entry.
+        const target = '#dl=' + encodeURIComponent(el.href)
+        try { history.replaceState(history.state, '', target) }
+        catch { location.hash = target }
+        promptDownload(el.href,app)
       }
-      continueDl();
-      window.addEventListener('hashchange', continueDl);
-
-      const guideModal = document.getElementById('guideModal');
-      const openGuide = document.getElementById('openGuide');
-      const closeGuide = document.getElementById('closeGuide');
-      let modalClosingTimer = 0;
-
-      function openModal(){
-        window.clearTimeout(modalClosingTimer);
-        guideModal.hidden = false;
-        document.body.classList.add('modal-open');
-        requestAnimationFrame(() => guideModal.classList.add('show'));
-      }
-
-      function closeModal(){
-        guideModal.classList.remove('show');
-        document.body.classList.remove('modal-open');
-        modalClosingTimer = window.setTimeout(() => guideModal.hidden = true, 300);
-      }
-
-      openGuide.addEventListener('click', openModal);
-      closeGuide.addEventListener('click', closeModal);
-      guideModal.addEventListener('click', (e) => { if(e.target === guideModal) closeModal(); });
-      document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !guideModal.hidden) closeModal(); });
-    })();
+    })
+    sheet.addEventListener('cancel', e => { e.preventDefault(); close() })
+    if (!sheet.showModal) document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && sheet.hasAttribute('open')) close()
+    })
+    window.addEventListener('hashchange',resume)
+    if (location.hash) resume()
+  })()
   </script>
 </body>
 </html>
