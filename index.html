@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5f7fb">
-  <meta name="description" content="下雪的码单器、老板扣卡管理系统、订单整理计算器和冰箱管家。打开网页版、下载安卓应用或复制链接。">
+  <meta name="theme-color" content="#edf3ff">
+  <meta name="description" content="下雪的码单器、老板扣卡管理系统、订单整理计算器和冰箱管家。打开网页版、下载安卓应用或复制微信小程序链接。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="下雪工具箱">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,93 +13,153 @@
   <style>
     :root {
       color-scheme:light;
-      --ink:#192236; --muted:#56637a; --blue:#2558ab; --line:#e1e6ef; --fill:#f1f4f9;
-      font: 100%/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;
-      color:var(--ink); background:#f5f7fb; -webkit-text-size-adjust:100%;
+      --ink:#192843; --muted:#556681; --blue:#2458b4; --line:#e1e8f2; --fill:#f1f5fb;
+      font:100%/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;
+      color:var(--ink);background:#f4f7fc;-webkit-text-size-adjust:100%;
     }
     * {box-sizing:border-box}
     body,h1,h2,p {margin:0}
+    body {background:linear-gradient(#e6efff,transparent) no-repeat 0 0/100% 345px}
     body.lock {overflow:hidden}
-    a,button,summary {
-      color:inherit; font:inherit; cursor:pointer; text-decoration:none; touch-action:manipulation;
+    a,button,summary,label {
+      color:inherit;font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation;
       -webkit-tap-highlight-color:transparent;
     }
-    button {border:none; padding:0; background:none}
-    :focus-visible {outline:3px solid #4585de; outline-offset:2px}
-    svg {display:block; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8}
+    button {border:none;padding:0;background:none}
+    :focus-visible,.choice:focus-visible + label {outline:3px solid #4585de;outline-offset:2px}
+    svg {display:block;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
     main {
-      width:min(100%,740px); margin:auto;
-      padding:calc(32px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
-              calc(30px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+      width:min(100%,720px);margin:auto;
+      padding:calc(30px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
+              calc(28px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
     }
     header,.intro,.head,.bar,.row,#openGuide,summary {display:flex;align-items:center;gap:14px}
     header,.bar,summary {justify-content:space-between}
-    header {margin:6px 4px 26px}
-    h1 {font-size:clamp(1.62rem,5vw,2rem);letter-spacing:-.04em;line-height:1.25}
-    header svg {color:#3570c7;width:36px}
-    header small {color:var(--muted);font-weight:500;letter-spacing:.05em}
+    header {margin:0 4px 22px;flex-wrap:wrap}
+    h1 {font-size:clamp(1.55rem,5vw,1.88rem);letter-spacing:-.04em;line-height:1.25}
+    .intro svg {color:#3165c8;width:36px}
+    #openGuide {min-height:44px;gap:6px;font-size:.88rem;font-weight:550;color:var(--blue)}
+    #openGuide svg {width:19px}
     article {
-      padding:22px 24px; margin-bottom:16px; background:white;
-      border:1px solid var(--line);border-radius:21px;box-shadow:0 3px 9px #23375a05;
+      padding:22px 24px;margin-bottom:16px;background:white;border:1px solid var(--line);
+      border-radius:21px;box-shadow:0 4px 16px #273e6506;
     }
     .head {margin-bottom:16px}
-    .head svg,#openGuide svg {width:50px;padding:10px;border-radius:15px;color:var(--tone);background:var(--tint)}
-    #madan {--tone:#335dc2;--tint:#eaf0ff}
-    #ccm {--tone:#8c5520;--tint:#fff0da}
+    .head>svg {width:50px;padding:10px;border-radius:15px;color:var(--tone);background:var(--tint)}
+    #madan {--tone:#fff;--tint:#366ad3;border-color:#d5e3fa;box-shadow:0 6px 25px #254e980c}
+    #ccm {--tone:#905119;--tint:#fff0da}
     #fridge {--tone:#12724b;--tint:#def5e9}
     h2 {font-size:1.15rem;line-height:1.36}
     p {font-size:.875rem;color:var(--muted)}
-    .head p {margin-top:4px;text-wrap:pretty}
+    .head p {margin-top:4px;text-wrap:balance}
+    .head>div {min-width:0;overflow-wrap:anywhere}
     .more,.close {flex:none;width:44px;height:44px;border-radius:12px;color:var(--muted);font-size:1.4rem}
     .more {margin-left:auto;margin-right:-9px;letter-spacing:2px;font-size:.94rem;font-weight:700}
     .actions {display:flex;gap:10px}
     .btn,.copy {
-      display:flex;align-items:center;justify-content:center;min-height:45px;
-      border-radius:12px;background:var(--fill);font-weight:550;font-size:.91rem;
-      flex:1;text-align:center;padding:6px;line-height:1.4;
+      display:flex;align-items:center;justify-content:center;min-height:46px;
+      border-radius:12px;background:var(--fill);font-weight:550;font-size:.92rem;
+      flex:1;min-width:0;text-align:center;padding:6px;line-height:1.4;
     }
     .web {background:var(--ink);color:white}
     .share,.copy {background:white;border:1px solid #d7deea}
+    #madan .share {
+      display:flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;
+      color:var(--blue);font-size:.86rem;flex:none;font-weight:550;border:0;
+    }
+    #madan .share svg {width:16px}
+    #madan .more {margin-left:0}
+
+    /* Radios keep all three routes usable even without JavaScript. */
+    .routes {
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;
+      isolation:isolate;
+    }
+    .routes::before {content:"";grid-area:1/1/2/-1;background:var(--fill);border-radius:14px;z-index:-1}
+    .choice {position:absolute;opacity:0;width:1px;height:1px;margin:0}
+    .routes label {
+      grid-row:1;display:flex;gap:7px;align-items:center;justify-content:center;
+      min-height:44px;margin:4px 0;border-radius:10px;text-align:center;
+      color:var(--muted);font-size:.91rem;font-weight:550;line-height:1.3;
+    }
+    label[for="online"] {grid-column:1;margin-left:4px}
+    label[for="android"] {grid-column:2}
+    label[for="wechat"] {grid-column:3;margin-right:4px}
+    .routes label svg {width:19px}
+    .routes label,.routes .btn {overflow-wrap:anywhere}
+    .routes label span {min-width:0}
+    .webtext {white-space:nowrap}
+    .choice:checked + label {color:var(--blue);background:#fff;box-shadow:0 1px 5px #19355920}
+    .routes .actions {grid-column:1/-1;margin-top:14px}
+    .routes .btn {flex-direction:column;min-height:66px;gap:3px;font-weight:600;background:#eaf1ff;color:#244d92}
+    .routes .primary {background:#2c60c7;color:white}
+    .routes small {font-size:.79rem;font-weight:400;color:#4d6183}
+    .routes .primary small {color:#f0f5ff}
+    .routes p {grid-column:1/-1;margin-top:12px;font-size:.82rem;text-wrap:pretty}
+    .manual {display:none;grid-column:1/-1;margin-top:4px}
+    #online:not(:checked) ~ * .online, #android:not(:checked) ~ * .android,
+    #wechat:not(:checked) ~ * .wechat, #android:checked ~ * .quick {display:none}
+
     details {border-top:1px solid var(--line);margin-top:15px}
     details:not([open]) {margin-bottom:-12px}
-    summary {min-height:46px;list-style:none;font-size:.86rem;color:var(--muted)}
+    summary {min-height:46px;list-style:none;font-size:.87rem;color:var(--muted)}
     summary::-webkit-details-marker {display:none}
-    summary::after {content:"";margin-right:7px;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+    summary::after {content:"";margin-right:7px;width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
     details[open] summary::after {transform:rotate(225deg)}
     details .actions {margin-top:6px}
     details .web {background:#eaf1fe;color:var(--blue)}
-    #openGuide {width:100%;padding:12px 8px; text-align:left;font-size:.9rem;color:var(--muted);gap:10px}
-    #openGuide svg {width:24px;padding:0;color:var(--blue)}
-    #openGuide span {color:var(--blue);margin-left:auto;font-weight:550}
     @media (hover:hover) {
-      .btn:hover,.copy:hover {filter:brightness(.94)}
+      .btn:hover,.copy:hover {filter:brightness(.95)}
       .more:hover,.close:hover {background:var(--fill)}
-      #openGuide:hover,summary:hover {color:var(--blue)}
+      #openGuide:hover,summary:hover,.routes label:hover,#madan .share:hover {color:#134294}
     }
-    button:active,a:active,summary:active {opacity:.74}
+    button:active,a:active,summary:active,label:active {opacity:.74}
     @media (max-width:540px) {
-      main {padding:calc(18px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
-      header {margin:6px 3px 20px}
+      main {padding:calc(14px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+      header {margin:0 3px 16px;gap:8px}
       .intro,.head {gap:11px}
-      header svg {width:31px}
+      .intro svg {width:31px}
       article {padding:17px 16px;margin-bottom:12px;border-radius:19px}
       .head {margin-bottom:14px}
-      .head svg {width:44px;padding:8px;border-radius:13px}
-      .head p {font-size:.81rem}
+      .head>svg {width:44px;padding:8px;border-radius:13px}
+      .head p,.routes p {font-size:.81rem}
+      #madan .head {column-gap:9px}
+      #madan .share,#openGuide {font-size:.83rem}
       .more {margin-right:-10px}
       h2 {font-size:1.08rem}
       .actions {gap:7px}
-      .btn {font-size:.86rem;padding-inline:3px}
-      #openGuide {padding:10px 4px;font-size:.84rem}
+      .btn,.routes label {font-size:.88rem;padding-inline:3px}
+      .routes label {gap:5px}
+      .routes .actions {margin-top:12px}
+      .routes .btn {min-height:62px}
+      .routes small {font-size:.76rem}
+      .routes p {margin-top:10px}
     }
-    @media (max-width:359px) {
+    @media (max-width:374px) {
       main {padding-inline:10px}
       article {padding:14px 12px}
-      .head {gap:8px}
-      .head svg {width:38px;padding:7px}
-      .btn {font-size:.8rem}
+      .head,.intro {gap:8px}
+      .head>svg {width:38px;padding:7px}
+      #madan .share svg {display:none}
+      .btn,.routes label {font-size:.82rem}
       .actions {gap:5px}
+      .routes label svg {width:16px}
+      .routes label {gap:3px}
       #openGuide {font-size:.8rem;gap:5px}
+      h1 {font-size:1.42rem}
+      #madan .head {gap:7px}
+    }
+    @supports (container-type:inline-size) {
+      article {container-type:inline-size}
+      @container (max-width:15.5rem) {
+        .head>svg,.routes label svg,#madan .share svg {display:none}
+        .routes label {padding:3px}
+        .actions {flex-direction:column}
+        .routes .btn {min-height:52px;flex-direction:row;gap:10px;flex-wrap:wrap}
+        .head {flex-wrap:wrap;gap:4px}
+        .head>div {flex:1 1 6rem}
+        #madan .share {margin-right:auto}
+      }
     }
     dialog {
       border:none;padding:0;margin:auto;background:transparent;color:var(--ink);
@@ -109,24 +169,33 @@
     dialog:not([open]) {display:none}
     dialog::backdrop {background:#101a2c77}
     dialog.fallback {position:fixed;inset:0;z-index:2;overflow:auto;height:fit-content;box-shadow:0 0 0 100vmax #101a2c77}
-    .panel {padding:15px 19px 19px;background:white}
-    .bar {margin-bottom:10px}
+    .panel {padding:9px 19px 19px;background:white}
+    .bar {position:sticky;top:0;z-index:1;background:white;margin-bottom:8px;padding-block:5px}
     .close {margin-right:-7px}
-    .row {margin-top:10px;gap:8px}
+    .row {padding:12px 0;gap:8px;border-bottom:1px solid var(--line)}
+    .row:last-child {border:none;padding-bottom:0}
+    .row b {font-size:.92rem}
     .row div {min-width:0;flex:1}
-    .url {display:block;overflow-wrap:anywhere;font-size:.84rem;color:var(--blue);user-select:all}
+    .url {display:block;word-break:break-all;-webkit-user-select:all;overflow-wrap:anywhere;font-size:.84rem;color:var(--blue);user-select:all}
     .copy {flex:none;min-width:60px}
+    @media (max-width:540px) {
+      .panel {padding-inline:16px}
+      .url {font-size:.81rem}
+    }
     ol {padding-left:1.4em;margin:12px 0;line-height:1.7}
     li+li {margin-top:10px}
     li svg {display:inline-block;width:21px;color:var(--blue);vertical-align:middle}
     .hint {background:var(--fill);padding:12px;border-radius:12px}
     .panel .btn {margin-top:18px;width:100%}
-    output {display:block;color:var(--blue);font-size:.88rem;text-align:center;margin-top:12px}
+    output {display:block;font-size:.88rem;text-align:center}
+    .panel output {position:sticky;bottom:8px;pointer-events:none;height:0}
+    .panel output span {display:inline-block;transform:translateY(-100%);padding:8px 15px;color:white;background:var(--ink);border-radius:12px}
+    .panel output span:empty {display:none}
     output:empty {display:none}
     #toast {position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
       max-width:90vw;width:max-content;background:var(--ink);color:white;border-radius:15px;padding:10px 16px;pointer-events:none}
   </style>
-  <noscript><style>.more,.share,#openGuide {display:none}</style></noscript>
+  <noscript><style>#madan .share,.more,.share,#openGuide,[data-mini] {display:none}.manual {display:block}</style></noscript>
 </head>
 <body>
   <main>
@@ -135,24 +204,59 @@
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v28M4 9l24 14M4 23 28 9M12 5l4 4 4-4M12 27l4-4 4 4M3 14l7-2-2-7M24 27l-2-7 7-2M3 18l7 2-2 7M24 5l-2 7 7 2"/></svg>
         <h1>下雪工具箱</h1>
       </div>
-      <small>srhovo</small>
+      <button id="openGuide" aria-label="在 iPhone 上添加到主屏幕的指南">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>
+        iOS 添加到主屏幕
+      </button>
     </header>
     <article id="madan" data-tool="码单器">
       <div class="head">
         <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 25V4q0-2 2-2h14q2 0 2 2v21l-3-2-3 2-3-2-3 2-3-2zM9 8h10M9 13h5m4 0h1M9 18h5m4 0h1"/></svg>
-        <div><h2>码单器</h2><p>提取昵称，算价并生成订单。</p></div>
+        <div><h2>码单器</h2><p>提取昵称，算价开单</p></div>
+        <button class="share" aria-label="复制码单器全部入口">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/></svg>
+          复制全部
+        </button>
         <button class="more" data-links aria-label="查看并单独复制码单器链接">•••</button>
       </div>
-      <div class="actions">
-        <a class="btn web" aria-label="打开码单器网页版" href="https://madan.pages.dev/">打开网页版</a>
-        <a class="btn" data-open-browser aria-label="码单器安卓下载" href="https://www.pgyer.com/madanqi-android">安卓下载</a>
-        <button class="btn share" aria-label="复制码单器链接">复制链接</button>
+      <div class="routes" role="group" aria-label="选择码单器的使用方式">
+        <input class="choice" id="online" type="radio" name="platform" checked>
+        <label for="online">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></svg>
+          <span>iOS / <span class="webtext">网页</span></span>
+        </label>
+        <input class="choice" id="android" type="radio" name="platform">
+        <label for="android">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17a10 10 0 0 1 20 0zM7 8 5 4m12 4 2-4"/><path d="M8 13h.1m7.9 0h.1" stroke-width="2.6"/></svg>
+          安卓 App
+        </label>
+        <input class="choice" id="wechat" type="radio" name="platform">
+        <label for="wechat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15H7l-4 2 1-4a6 6 0 0 1-2-4c0-3.6 3.4-6.5 7.5-6.5 3.5 0 6.6 2.1 7.3 5"/><path d="M22 14.5a5 5 0 0 1-1.8 3.8l.8 3-3.3-1.6a7 7 0 0 1-2.1.3c-3.6 0-6.5-2.5-6.5-5.5S12 9 15.6 9 22 11.5 22 14.5Z"/><path d="M7 8h.1m4.9 0h.1m1.4 6h.1m3.9 0h.1" stroke-width="2.2"/></svg>
+          微信
+        </label>
+        <div class="actions">
+          <a class="btn primary quick" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/pwVGoyaE/">
+            <span class="online">快速打开</span><span class="wechat">微信内打开</span><small>可能略有遮挡</small>
+          </a>
+          <a class="btn online" data-label="无遮挡版（原入口）" href="https://madan.pages.dev/">无遮挡版<small>原入口</small></a>
+          <a class="btn online" data-label="无遮挡备用（GitHub）" href="https://srhovo.github.io/madan/">无遮挡备用<small>GitHub</small></a>
+          <a class="btn primary android" data-open-browser data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/madanqi-android">下载 App<small>蒲公英</small></a>
+          <a class="btn android" data-open-browser data-label="安卓备用下载（浏览器打开）" href="https://gh-proxy.com/https://github.com/srhovo/madan/releases/download/v8.4.58/madan-8.4.58.apk">备用下载<small>APK · 8.4.58</small></a>
+          <button class="btn wechat" data-mini>复制小程序链接<small>AxureShow</small></button>
+        </div>
+        <p>
+          <span class="online">联通访问无遮挡版可能较慢，换站前请先备份。</span>
+          <span class="android">浏览器下载 · 启动快、可离线、自动检查更新</span>
+          <span class="wechat">把链接发到微信聊天，点消息打开小程序。</span>
+        </p>
+        <div class="manual"><span class="wechat url" id="miniText">#小程序://AxureShow/Lo2mfjqURgyDpWF</span></div>
       </div>
     </article>
     <article id="ccm" data-tool="老板扣卡管理系统 · 订单整理计算器">
       <div class="head">
         <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M23 9V7q0-2-2-2H5q-2 0-2 2v14q0 2 2 2h16q2 0 2-2v-2M3 8h20m2 5h-6a3 3 0 0 0 0 6h6zM20 16h.1M7 13h5"/></svg>
-        <div><h2>老板扣卡管理系统</h2><p>CCM 网页版已整合 ORCA，支持分单扣款与订单结账。</p></div>
+        <div><h2>老板扣卡管理系统</h2><p>CCM 网页版含 ORCA，可分单扣款与结账</p></div>
         <button class="more" data-links aria-label="查看并单独复制 CCM 与 ORCA 链接">•••</button>
       </div>
       <div class="actions">
@@ -172,7 +276,7 @@
     <article id="fridge" data-tool="冰箱管家">
       <div class="head">
         <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="2" width="18" height="23" rx="3"/><path d="M5 11h18M9 6v2m0 7v4m-1 6v1m12-1v1"/></svg>
-        <div><h2>冰箱管家</h2><p>管理库存，按食材找菜谱。</p></div>
+        <div><h2>冰箱管家</h2><p>管理库存，按食材找菜谱</p></div>
         <button class="more" data-links aria-label="查看并单独复制冰箱管家链接">•••</button>
       </div>
       <div class="actions">
@@ -180,16 +284,12 @@
         <button class="btn share" aria-label="复制冰箱管家链接">复制链接</button>
       </div>
     </article>
-    <button id="openGuide">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>
-      在 iPhone 上添加到主屏幕<span>查看指南 ›</span>
-    </button>
   </main>
   <dialog id="sheet" aria-labelledby="title">
     <div class="panel">
       <div class="bar"><h2 id="title"></h2><button class="close" aria-label="关闭" autofocus>×</button></div>
       <div id="content"></div>
-      <output></output>
+      <output><span></span></output>
     </div>
   </dialog>
   <output id="toast"></output>
@@ -200,17 +300,37 @@
     const sheet = $('sheet'), content = $('content')
     let opener, timer, currentDownload = ''
     const isApp = a => a.hasAttribute('data-open-browser')
-    const label = a => isApp(a) ? '安卓 APP' : '网页版'
+    const label = a => a.dataset.label || (isApp(a) ? '安卓 APP' : '网页版')
+    const miniLink = $('miniText').textContent
+    const ua = navigator.userAgent
+    const isWechat = /MicroMessenger/i.test(ua)
+    const client = webview()
+    if (isWechat) $('wechat').checked = true
+    else if (/Android/i.test(ua)) $('android').checked = true
+
+    // One source for navigation, individual links and the message sent to a group.
+    function shareText(group) {
+      const links = [...group.querySelectorAll('a')].filter(a => a.closest('[data-tool]') === group)
+      if (links.length === 1) return links[0].href
+      const lines = links.map(a => label(a) + ' ' + a.href)
+      if (group.id === 'madan') {
+        lines.push('微信小程序', miniLink, '',
+          '安卓 App 启动快且稳定，支持离线使用和应用内自动检查更新。',
+          'iOS 用 Safari 打开后，点共享 → 添加到主屏幕。',
+          '快速版可能略有遮挡，联通访问无遮挡版可能较慢。不同站点的记录不互通，换站前请先备份。')
+      }
+      return [group.dataset.tool,...lines].join('\n')
+    }
 
     function message(text) {
-      const target = sheet.hasAttribute('open') ? sheet.querySelector('output') : $('toast')
+      const target = sheet.hasAttribute('open') ? sheet.querySelector('output span') : $('toast')
       clearTimeout(timer)
       target.textContent = text
       timer = setTimeout(() => { target.textContent = '' }, 2100)
     }
 
     function open(title, html) {
-      $('toast').textContent = sheet.querySelector('output').textContent = ''
+      $('toast').textContent = sheet.querySelector('output span').textContent = ''
       $('title').textContent = title
       content.innerHTML = html
       if (sheet.hasAttribute('open')) {
@@ -250,7 +370,7 @@
       row.querySelector('button').setAttribute('aria-label','复制' + name + '链接')
       content.appendChild(row)
     }
-    async function copy(text) {
+    async function copy(text, success = '链接已复制') {
       let ok = false
       try {
         if (window.isSecureContext && navigator.clipboard) {
@@ -273,20 +393,22 @@
       if (!ok && !sheet.hasAttribute('open')) {
         open('手动复制','<p>请长按下方文字复制。</p><pre class="url" style="white-space:pre-wrap"></pre>')
         content.lastChild.textContent = text
-      } else message(ok ? '链接已复制' : '请长按链接手动复制')
+      } else message(ok ? success : '请长按链接手动复制')
     }
     function webview() {
-      const ua = navigator.userAgent
       if (!/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return ''
-      if (/MicroMessenger/i.test(ua)) return '微信'
+      if (isWechat) return '微信'
       return /\bQQ\/\d/i.test(ua) ? 'QQ' : ''
     }
     function promptDownload(url, app) {
       currentDownload = url
-      const browser = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'Safari' : '浏览器'
-      open('请在浏览器中继续下载',
-        '<p>' + app + ' 内暂不支持直接安装安卓应用。</p>' +
-        '<ol><li>轻点右上角的「···」。</li><li>选择「在' + browser + '中打开」，继续前往下载页。</li></ol>')
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        open('这是安卓安装包','<p>iPhone 和 iPad 请使用网页版。也可以复制链接，通过' + app + ' 发给安卓用户。</p>')
+      } else {
+        open('请在浏览器中继续下载',
+          '<p>' + app + ' 内暂不支持直接安装安卓应用。</p>' +
+          '<ol><li>轻点右上角的「···」。</li><li>选择「在浏览器中打开」，继续前往下载页。</li></ol>')
+      }
       linkRow('安卓下载',url)
       content.insertAdjacentHTML('beforeend','<button class="btn web" data-close>知道了</button>')
     }
@@ -304,9 +426,8 @@
         if (currentDownload) close()
         return
       }
-      const app = webview()
-      if (!app) { clearDownload(); location.replace(allowed.href) }
-      else if (currentDownload !== allowed.href) promptDownload(allowed.href,app)
+      if (!client) { clearDownload(); location.replace(allowed.href) }
+      else if (currentDownload !== allowed.href) promptDownload(allowed.href,client)
     }
 
     document.addEventListener('click', event => {
@@ -317,31 +438,27 @@
       } else if (el.matches('.close,[data-close]')) close()
       else if (el.id === 'openGuide') {
         open('添加到主屏幕',
-          '<ol><li>用 Safari 打开工具箱或要保存的工具。</li>' +
-          '<li>轻点分享 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>，或从「···」里选分享。</li>' +
-          '<li>选择「添加到主屏幕」，再点「添加」。</li></ol><p class="hint">如果正在使用微信或 QQ，请先从右上角菜单选择在 Safari 中打开。</p>')
+          '<ol><li>用 Safari 打开要保存的网页。想添加码单器，请先打开码单器网页版。</li>' +
+          '<li>轻点共享 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>，或从页面菜单里选「共享」。</li>' +
+          '<li>选择「添加到主屏幕」。如有「作为网页 App 打开」，请开启，再点「添加」。</li></ol><p class="hint">在微信或 QQ 中，请先从右上角菜单选择在 Safari 中打开。不同网址的本机记录不互通，换站前请先备份。</p>')
       } else if (el.hasAttribute('data-links')) {
         const card = el.closest('article')
-        open(card.querySelector('h2').textContent,'<p>选择要复制的链接，也可以长按网址。</p>')
+        open(card.querySelector('h2').textContent + ' · 复制链接','<p>选择一项复制，也可以长按链接。</p>')
         for (const a of card.querySelectorAll('a')) {
           linkRow((a.closest('details') ? 'ORCA 独立版 · ' : '') + label(a),a.href)
         }
+        if (card.id === 'madan') linkRow('微信小程序',miniLink)
       } else if (el.matches('.copy')) copy(el.parentElement.querySelector('.url').textContent)
-      else if (el.matches('.share')) {
-        const group = el.closest('[data-tool]')
-        const links = [...el.parentElement.querySelectorAll('a')]
-        if (links.length === 1) return copy(links[0].href)
-        const lines = links.map(a => label(a) + ' ' + a.href)
-        copy([group.dataset.tool,...lines].join('\n'))
-      } else if (isApp(el)) {
-        const app = webview()
-        if (!app) return
+      else if (el.matches('[data-mini]')) copy(miniLink,'已复制，请粘贴到微信聊天中发送')
+      else if (el.matches('.share')) copy(shareText(el.closest('[data-tool]')))
+      else if (isApp(el)) {
+        if (!client) return
         event.preventDefault()
         // Keep a resumable URL without adding a duplicate history entry.
         const target = '#dl=' + encodeURIComponent(el.href)
         try { history.replaceState(history.state, '', target) }
         catch { location.hash = target }
-        promptDownload(el.href,app)
+        promptDownload(el.href,client)
       }
     })
     sheet.addEventListener('cancel', e => { e.preventDefault(); close() })

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
 import { mobile, serve, current, launch } from './shared.mjs'
 
-const previous = execFileSync('git', ['show', '912b9d84135b2fdd9c0c9932a87bf7ba7e470b87:index.html'])
+const previous = execFileSync('git', ['show', 'da6dcae04425516b80f061c1facbcfd261268b06:index.html'])
 const samples = 15
 const median = (values) => +values.sort((a, b) => a - b)[Math.floor(values.length / 2)].toFixed(3)
 const summarize = (rows) =>

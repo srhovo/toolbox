@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict'
 import { launch, mobile, serve } from './shared.mjs'
 
+const online = [
+  'https://www.axureshow.com/project/pwVGoyaE/',
+  'https://madan.pages.dev/',
+  'https://srhovo.github.io/madan/',
+]
+const android = [
+  'https://www.pgyer.com/madanqi-android',
+  'https://gh-proxy.com/https://github.com/srhovo/madan/releases/download/v8.4.58/madan-8.4.58.apk',
+]
+const mini = '#小程序://AxureShow/Lo2mfjqURgyDpWF'
+const routes = { online, android, wechat: [online[0]] }
 const groups = [
-  ['#madan', 'https://madan.pages.dev/', 'https://www.pgyer.com/madanqi-android'],
   ['#ccm', 'https://xiaxueccm.pages.dev/', 'https://www.pgyer.com/xueccm'],
   ['#ccm details', 'https://xiaxueorca.pages.dev/', 'https://www.pgyer.com/xueorca'],
   ['#fridge', 'https://srhovo.github.io/FridgeChef/'],
 ]
-const downloads = groups.filter((row) => row[2]).map((row) => row[2])
+const downloads = [...android, ...groups.map((row) => row[2]).filter(Boolean)]
 const hash = (url) => '#dl=' + encodeURIComponent(url)
 const sizes = [
   [320, 568],
@@ -18,6 +28,32 @@ const sizes = [
   [844, 390],
   [1366, 900],
 ]
+
+async function checkRoute(p, name) {
+  assert.equal(await p.locator('#' + name).isChecked(), true)
+  assert.deepEqual(
+    await p.locator('#madan a:visible').evaluateAll((links) => links.map((a) => a.href)),
+    routes[name],
+  )
+  assert.equal(await p.locator('[data-mini]').isVisible(), name === 'wechat')
+  assert.equal(await p.locator('#madan .routes p span:visible').count(), 1)
+}
+
+async function checkLayout(p) {
+  const issues = await p.evaluate(() => {
+    const problems = []
+    if (document.documentElement.scrollWidth > innerWidth) problems.push('horizontal scroll')
+    for (const el of document.querySelectorAll('a,button,summary,label')) {
+      const box = el.getBoundingClientRect()
+      if (!box.width) continue
+      if (box.height < 44 || box.width < 44 || box.right > innerWidth + 1 || box.left < 0 ||
+          el.scrollWidth > el.clientWidth + 1)
+        problems.push([el.textContent.trim(), box.width, box.height, el.scrollWidth])
+    }
+    return problems
+  })
+  assert.deepEqual(issues, [], 'touch and overflow at ' + p.viewportSize().width)
+}
 
 async function exercise(engine, base) {
   const b = await launch(engine)
@@ -63,23 +99,26 @@ async function exercise(engine, base) {
       assert.equal(await visible(), false)
     }
     assert.equal(await p.locator('article').count(), 3)
-    assert.equal(await p.locator('main a').count(), 7)
+    assert.equal(await p.locator('main a').count(), 10)
     assert.equal(await p.locator('details').getAttribute('open'), null)
     for (const [width, height] of sizes) {
       await p.setViewportSize({ width, height })
-      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
-      const issues = await p.evaluate(() =>
-        [...document.querySelectorAll('a,button,summary')]
-          .filter((el) => {
-            const box = el.getBoundingClientRect()
-            return (
-              box.width &&
-              (box.height < 44 || box.width < 44 || box.right > innerWidth + 1 || box.left < 0)
-            )
-          })
-          .map((el) => el.textContent),
-      )
-      assert.deepEqual(issues, [], 'touch targets ' + width)
+      const heights = []
+      for (const name of Object.keys(routes)) {
+        await tap('label[for=' + name + ']')
+        await checkRoute(p, name)
+        await checkLayout(p)
+        heights.push(await p.locator('#madan').evaluate((el) => el.offsetHeight))
+      }
+      assert.equal(new Set(heights).size, 1, 'layout shift at ' + width + ': ' + heights)
+      await tap('#madan .more')
+      assert.ok(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      assert.equal(await p.locator('.row').count(), 6)
+      if (width === 320 || height === 390) {
+        await tap('.row:last-child .copy')
+        assert.equal(await copied(), mini)
+      }
+      await close()
       if (width === 390)
         assert.ok(
           await p.locator('#fridge').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
@@ -89,7 +128,32 @@ async function exercise(engine, base) {
       assert.ok(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await close()
     }
+    await p.setViewportSize({ width: 320, height: 568 })
+    for (const size of ['145%', '200%']) {
+      await p.evaluate((font) => { document.documentElement.style.fontSize = font }, size)
+      for (const name of Object.keys(routes)) {
+        await tap('label[for=' + name + ']')
+        await checkLayout(p)
+      }
+    }
+    await p.evaluate(() => { document.documentElement.style.fontSize = '' })
     await p.setViewportSize(mobile.viewport)
+    await tap('[data-mini]')
+    assert.equal(await copied(), mini)
+    assert.match(await p.locator('#toast').textContent(), /微信/)
+    await p.locator('#online').focus()
+    await p.keyboard.press('ArrowRight')
+    await checkRoute(p, 'android')
+    assert.match(await p.locator('#madan .android small').last().textContent(), /8[.]4[.]58/)
+    for (const name of Object.keys(routes)) {
+      await tap('label[for=' + name + ']')
+      await tap('#madan .share')
+      const text = await copied()
+      assert.deepEqual(text.match(/https?:\/\/\S+/g), [...online, ...android])
+      assert.equal(text.split('\n').filter((line) => line === mini).length, 1)
+      for (const word of ['微信', '离线', '自动检查更新', '添加到主屏幕', '备份', '浏览器'])
+        assert.ok(text.includes(word), word)
+    }
     await tap('summary')
     for (const [group, ...urls] of groups) {
       const bar = group + ' > .actions'
@@ -104,6 +168,7 @@ async function exercise(engine, base) {
     for (const id of ['#madan', '#ccm', '#fridge']) {
       await tap(id + ' .more')
       const urls = await p.locator(id + ' a').evaluateAll((links) => links.map((a) => a.href))
+      if (id === '#madan') urls.push(mini)
       const rows = p.locator('dialog .row')
       assert.equal(await rows.count(), urls.length)
       for (let i = 0; i < urls.length; i++) {
@@ -114,14 +179,24 @@ async function exercise(engine, base) {
     }
     await p.evaluate(() => (window.deny = true))
     await tap('#fridge .share')
-    assert.equal(await copied(), groups[3][1])
+    assert.equal(await copied(), groups[2][1])
+    await tap('[data-mini]')
+    assert.equal(await copied(), mini)
     await p.evaluate(() => (window.block = true))
+    await tap('[data-mini]')
+    assert.equal(await p.locator('pre').textContent(), mini)
+    await close()
+    await tap('#madan .more')
+    await tap('.row:last-child .copy')
+    assert.match(await p.locator('.panel output').textContent(), /长按/)
+    assert.equal(await p.locator('.row:last-child .url').textContent(), mini)
+    await close()
     await tap('#madan .share')
     assert.match(await p.locator('pre').textContent(), /https:\/\/madan.pages.dev\//)
     await close()
     await p.locator('#openGuide').focus()
     await p.keyboard.press('Enter')
-    assert.match(await p.locator('#content').textContent(), /Safari/)
+    assert.match(await p.locator('#content').textContent(), /Safari.*作为网页 App 打开/)
     await p.keyboard.press('Escape')
     await p.locator('dialog[open]').waitFor({ state: 'detached' })
     assert.equal(await p.evaluate(() => document.activeElement.id), 'openGuide')
@@ -132,27 +207,59 @@ async function exercise(engine, base) {
     await p.close()
     console.log('  layout, share links, permission fallbacks, dialogs and focus ✓')
 
+    for (const [ua, start] of [
+      ['Android Mobile Chrome/141', 'android'],
+      ['iPhone Mobile Safari', 'online'],
+      ['iPhone Mobile MicroMessenger/8.0', 'wechat'],
+      ['Android Mobile MQQBrowser/13', 'android'],
+      ['Windows MicroMessenger/4', 'wechat'],
+    ]) {
+      const view = await page({ userAgent: ua })
+      await view.goto(base)
+      await checkRoute(view, start)
+      const links = []
+      for (const url of routes[start])
+        await view.route(url, (route) => {
+          links.push(route.request().url())
+          return route.fulfill({ body: 'mock site' })
+        })
+      for (const url of routes[start]) {
+        await view.locator('a[href="' + url + '"]').tap()
+        await view.waitForURL(url)
+        await view.goto(base)
+      }
+      assert.deepEqual(links, routes[start])
+      await view.close()
+    }
+    console.log('  platform defaults, keyboard, real link navigation with mocked destinations ✓')
     for (const [ua, name] of [
       ['Android Mobile MicroMessenger/8.0', '微信'],
       ['iPhone Mobile QQ/9.0', 'QQ'],
     ]) {
       const view = await page({ userAgent: ua })
       await view.goto(base + '/?ref=test')
+      await checkRoute(view, name === '微信' ? 'wechat' : 'online')
+      await view.locator('label[for=android]').tap()
       await view.locator('summary').tap()
-      for (const [group, web, url] of groups.slice(0, 3)) {
-        await view.locator(group + ' > .actions [data-open-browser]').tap()
+      for (const url of downloads) {
+        await view.locator('a[href="' + url + '"]').tap()
         await view.locator('dialog[open]').waitFor()
         assert.ok((await view.locator('#content').textContent()).includes(name))
         assert.equal(new URL(view.url()).hash, hash(url))
-        assert.equal(await view.locator('.url').textContent(), url)
+        assert.equal(await view.locator('dialog .url').textContent(), url)
         await view.locator('.copy').tap()
         assert.equal(await view.evaluate(() => copied.at(-1)), url)
         await view.locator('[data-close]').tap()
         assert.equal(view.url(), base + '/?ref=test')
       }
+      await view.goto(base + '/resume' + hash(android[1]))
+      await view.locator('dialog[open]').waitFor()
+      assert.equal(await view.locator('dialog .url').textContent(), android[1])
+      await view.keyboard.press('Escape')
+      assert.equal(view.url(), base + '/resume')
       await view.goto(base + '/resume' + hash(downloads[2]))
       await view.locator('dialog[open]').waitFor()
-      assert.equal(await view.locator('.url').textContent(), downloads[2])
+      assert.equal(await view.locator('dialog .url').textContent(), downloads[2])
       await view.close()
     }
     const normal = await page()
@@ -169,7 +276,7 @@ async function exercise(engine, base) {
       await normal.waitForURL(dest)
     }
     assert.deepEqual(opened, downloads)
-    for (const fragment of ['#dl=%', hash('https://example.invalid/'), hash(downloads[1] + '/other')]) {
+    for (const fragment of ['#dl=%', hash('https://example.invalid/'), hash(downloads[1] + '/other'), hash(online[0]), hash(mini)]) {
       await normal.goto(base + '/other' + fragment)
       await normal.waitForFunction(() => location.hash === '')
       assert.equal(normal.url(), base + '/other')
@@ -178,7 +285,16 @@ async function exercise(engine, base) {
     const plain = await page({ javaScriptEnabled: false })
     await plain.goto(base)
     await plain.locator('summary').tap()
-    assert.equal(await plain.locator('a:visible').count(), 7)
+    for (const name of Object.keys(routes)) {
+      await plain.locator('label[for=' + name + ']').tap()
+      assert.deepEqual(
+        await plain.locator('#madan a:visible').evaluateAll((links) => links.map((a) => a.href)),
+        routes[name],
+      )
+      assert.equal(await plain.locator('#miniText').isVisible(), name === 'wechat')
+    }
+    assert.equal(await plain.locator('#miniText').textContent(), mini)
+    assert.equal(await plain.locator('article:not(#madan) a:visible').count(), 5)
     assert.equal(await plain.locator('button:visible').count(), 0)
     await plain.close()
     const legacy = await page({ userAgent: 'Android Mobile MicroMessenger/8.0' })
