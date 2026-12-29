@@ -7,9 +7,9 @@
 | 程序 | 网页入口 | 安卓下载 |
 | --- | --- | --- |
 | 码单器 | [快速版，微信可直开](https://www.axureshow.com/project/pwVGoyaE/) · [无遮挡原入口](https://madan.pages.dev/) · [无遮挡备用](https://srhovo.github.io/madan/) | [蒲公英](https://www.pgyer.com/madanqi-android) · [备用 APK 8.4.58](https://gh-proxy.com/https://github.com/srhovo/madan/releases/download/v8.4.58/madan-8.4.58.apk) |
-| 老板扣卡管理系统 | [CCM 网页版，含 ORCA 订单整理计算器](https://xiaxueccm.pages.dev/) | [老板扣卡管理](https://www.pgyer.com/xueccm) |
+| 老板扣卡管理系统 | [原入口](https://xiaxueccm.pages.dev/) · [备用](https://srhovo.github.io/ccm/) · [微信直开](https://www.axureshow.com/project/87tqoLph/) | [蒲公英](https://www.pgyer.com/xueccm) · [备用 APK 2.0.1](https://xiaxueccm.pages.dev/ccm-2.0.1.apk) |
 | 订单整理计算器 | [ORCA 独立版](https://xiaxueorca.pages.dev/) | [订单整理](https://www.pgyer.com/xueorca) |
-| 冰箱管家 | [库存管理与菜谱推荐](https://srhovo.github.io/FridgeChef/) | 仅网页版 |
+| 冰箱管家 | [原入口](https://srhovo.github.io/FridgeChef/) · [备用](https://xiaxuefridge.pages.dev/) · [微信直开](https://www.axureshow.com/project/W2dy17fD/) | [蒲公英](https://www.pgyer.com/bingxiangguanjia) · [备用 APK 1.0.1](https://xiaxuefridge.pages.dev/fridge-1.0.1.apk) |
 
 ## 码单器
 
@@ -22,8 +22,14 @@
 
 ## 其他工具与通用操作
 
+三款工具都支持 iOS / 网页、安卓 App 和微信分栏。每张卡的选择独立，记录与账本只保存在当前入口。主屏幕图标由各站点提供。
+
+- 老板扣卡管理小程序为 `#小程序://AxureShow/tAUAuDGoVk7yflH`。
+- 冰箱管家小程序为 `#小程序://AxureShow/lv7UwBYhuF7kuNq`。
+- 安卓扣卡 2.0.1 和冰箱 1.0.1 开始使用长期签名。已安装扣卡 2.0.0 或冰箱 1.0.0 可继续使用应用内网页更新。换装前先导出并核对账本和小票方案，冰箱请先截图记录库存与评分。
+
 - 在 CCM 的消费项目下方可以整理订单和结账。只想用原版计算器时，展开「单独使用 ORCA 订单整理计算器」。网页版保留原来的域名，避免因换站找不到本机账本。不同程序的本地数据不会由工具箱合并。
-- 卡片右上角的「复制链接」复制本项的网址。有安卓应用时一并复制下载地址。点旁边的「•••」可以单独复制。没有剪贴板权限时可以长按文字复制。展开 ORCA 后也可以单独复制它的入口。
+- 每张卡片的「复制全部」包含各自的五个网址、一个小程序短链和使用提示。点「•••」可单独复制。ORCA 独立版另有复制入口。
 - 在安卓微信或 QQ 中点下载，会提示用系统浏览器打开。工具箱只续跳到页面上列出的安卓下载地址。在 iPhone 微信或 QQ 里点安卓下载，会提示使用网页版，并提供复制链接的选项。
 
 ## 界面与字体

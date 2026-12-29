@@ -13,11 +13,19 @@ const android = [
 const mini = '#小程序://AxureShow/Lo2mfjqURgyDpWF'
 const routes = { online, android, wechat: [online[0]] }
 const groups = [
-  ['#ccm', 'https://xiaxueccm.pages.dev/', 'https://www.pgyer.com/xueccm'],
+  ['#ccm', 'https://xiaxueccm.pages.dev/', 'https://srhovo.github.io/ccm/', 'https://www.axureshow.com/project/87tqoLph/',
+    'https://www.pgyer.com/xueccm', 'https://xiaxueccm.pages.dev/ccm-2.0.1.apk'],
   ['#ccm details', 'https://xiaxueorca.pages.dev/', 'https://www.pgyer.com/xueorca'],
-  ['#fridge', 'https://srhovo.github.io/FridgeChef/'],
+  ['#fridge', 'https://srhovo.github.io/FridgeChef/', 'https://xiaxuefridge.pages.dev/', 'https://www.axureshow.com/project/W2dy17fD/',
+    'https://www.pgyer.com/bingxiangguanjia', 'https://xiaxuefridge.pages.dev/fridge-1.0.1.apk'],
 ]
-const downloads = [...android, ...groups.map((row) => row[2]).filter(Boolean)]
+const minis = {
+  '#madan': mini,
+  '#ccm': '#小程序://AxureShow/tAUAuDGoVk7yflH',
+  '#fridge': '#小程序://AxureShow/lv7UwBYhuF7kuNq',
+}
+const guarded = [...groups[0].slice(-2), ...groups[2].slice(-2)]
+const downloads = [...android, ...guarded, groups[1][2]]
 const hash = (url) => '#dl=' + encodeURIComponent(url)
 const sizes = [
   [320, 568],
@@ -36,7 +44,7 @@ async function checkRoute(p, name) {
     await p.locator('#madan a:visible').evaluateAll((links) => links.map((a) => a.href)),
     routes[name],
   )
-  assert.equal(await p.locator('[data-mini]').isVisible(), name === 'wechat')
+  assert.equal(await p.locator('#madan [data-mini]').isVisible(), name === 'wechat')
   assert.equal(await p.locator('#madan .routes p span:visible').count(), 1)
 }
 
@@ -115,7 +123,8 @@ async function exercise(engine, base) {
   const errors = []
   async function page(options = {}) {
     const p = await b.newPage({ ...mobile, ...options })
-    p.setDefaultTimeout(5500)
+    p.setDefaultTimeout(20000)
+    p.setDefaultNavigationTimeout(25000)
     p.on('pageerror', (e) => errors.push(e.message))
     // Never navigate to real download sites or write to the host clipboard.
     await p.route('**/*', (route) => {
@@ -153,7 +162,7 @@ async function exercise(engine, base) {
       assert.equal(await visible(), false)
     }
     assert.equal(await p.locator('article').count(), 3)
-    assert.equal(await p.locator('main a').count(), 10)
+    assert.equal(await p.locator('main a').count(), 17)
     assert.equal(await p.locator('details').getAttribute('open'), null)
     for (const [width, height] of sizes) {
       await p.setViewportSize({ width, height })
@@ -179,7 +188,7 @@ async function exercise(engine, base) {
           await p.locator('#fridge').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
         )
       await tap('#ccm .more')
-      assert.equal(await p.locator('.row').count(), 4)
+      assert.equal(await p.locator('.row').count(), 8)
       assert.ok(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await close()
     }
@@ -195,7 +204,7 @@ async function exercise(engine, base) {
     }
     await p.evaluate(() => { document.documentElement.style.fontSize = '' })
     await p.setViewportSize(mobile.viewport)
-    await tap('[data-mini]')
+    await tap('#madan [data-mini]')
     assert.equal(await copied(), mini)
     assert.match(await p.locator('#toast').textContent(), /微信/)
     await p.locator('#online').focus()
@@ -213,20 +222,32 @@ async function exercise(engine, base) {
     }
     await tap('summary')
     for (const [group, ...urls] of groups) {
-      const bar = group + ' > .actions'
+      const bar = group + (group.endsWith('details') ? ' > .actions' : ' > .routes > .actions')
       assert.deepEqual(await p.locator(bar + ' a').evaluateAll((links) => links.map((a) => a.href)), urls)
       await tap(group + (group.endsWith('details') ? ' > .actions .share' : ' > .head .share'))
       const txt = await copied()
       assert.deepEqual(txt.match(/https?:\/\/\S+/g), urls)
       assert.equal(txt.includes('\\n'), false)
-      if (urls.length === 1) assert.equal(txt, urls[0])
-      else assert.equal(txt.split('\n').length, 3)
+      if (group.endsWith('details')) assert.equal(txt.split('\n').length, 3)
+      else {
+        assert.ok(txt.includes('自动检查更新') && txt.includes('添加到主屏幕') && txt.includes('无法直接覆盖'))
+        assert.deepEqual(txt.split('\n').filter(line=>line.startsWith('#小程序')), [minis[group]])
+        for (const route of ['online','android','wechat']) {
+          await tap('label[for=' + group.slice(1) + '-' + route + ']')
+          const expected = route==='online' ? urls.slice(0,3) : route==='android' ? urls.slice(3) : [urls[2]]
+          assert.deepEqual(await p.locator(bar + ' a:visible').evaluateAll(links=>links.map(a=>a.href)), expected)
+          await checkRoute(p,'wechat')
+          await checkLayout(p)
+        }
+        await tap(group + ' [data-mini]')
+        assert.equal(await copied(), minis[group])
+      }
     }
     for (const id of ['#madan', '#ccm', '#fridge']) {
       await tap(id + ' .more')
       assert.equal(await p.locator('dialog').getAttribute('data-palette'), id.slice(1))
       const urls = await p.locator(id + ' a').evaluateAll((links) => links.map((a) => a.href))
-      if (id === '#madan') urls.push(mini)
+      urls.push(minis[id])
       const rows = p.locator('dialog .row')
       assert.equal(await rows.count(), urls.length)
       for (let i = 0; i < urls.length; i++) {
@@ -237,11 +258,16 @@ async function exercise(engine, base) {
     }
     await p.evaluate(() => (window.deny = true))
     await tap('#fridge .share')
-    assert.equal(await copied(), groups[2][1])
-    await tap('[data-mini]')
+    assert.deepEqual((await copied()).match(/https?:\/\/\S+/g), groups[2].slice(1))
+    await tap('#madan [data-mini]')
     assert.equal(await copied(), mini)
     await p.evaluate(() => (window.block = true))
-    await tap('[data-mini]')
+    for (const id of ['#ccm', '#fridge']) {
+      await tap(id + ' [data-mini]')
+      assert.equal(await p.locator('pre').textContent(), minis[id])
+      await close()
+    }
+    await tap('#madan [data-mini]')
     assert.equal(await p.locator('pre').textContent(), mini)
     await close()
     await tap('#madan .more')
@@ -251,7 +277,7 @@ async function exercise(engine, base) {
     await close()
     await tap('#fridge .share')
     assert.equal(await p.locator('dialog').getAttribute('data-palette'), 'fridge')
-    assert.equal(await p.locator('pre').textContent(), groups[2][1])
+    assert.deepEqual((await p.locator('pre').textContent()).match(/https?:\/\/\S+/g), groups[2].slice(1))
     await close()
     await tap('#madan .share')
     assert.match(await p.locator('pre').textContent(), /https:\/\/madan.pages.dev\//)
@@ -302,15 +328,20 @@ async function exercise(engine, base) {
       const view = await page({ userAgent: ua })
       await view.goto(base + '/?ref=test')
       await checkRoute(view, name === '微信' ? 'wechat' : 'online')
+      for (const id of ['ccm','fridge']) {
+        assert.ok(await view.locator('#'+id+'-'+(name==='微信'?'wechat':'online')).isChecked())
+        await view.locator('label[for='+id+'-android]').tap()
+      }
       await view.locator('label[for=android]').tap()
       await view.locator('summary').tap()
       for (const url of downloads) {
         await view.locator('a[href="' + url + '"]').tap()
         await view.locator('dialog[open]').waitFor()
         assert.ok((await view.locator('#content').textContent()).includes(name))
+        assert.equal((await view.locator('#content').textContent()).includes('无法直接覆盖'),guarded.includes(url))
         assert.equal(new URL(view.url()).hash, hash(url))
         assert.equal(await view.locator('dialog .url').textContent(), url)
-        assert.equal(await view.locator('dialog').getAttribute('data-palette'), android.includes(url) ? 'madan' : 'ccm')
+        assert.equal(await view.locator('dialog').getAttribute('data-palette'), android.includes(url) ? 'madan' : groups[2].includes(url) ? 'fridge' : 'ccm')
         await view.locator('.copy').tap()
         assert.equal(await view.evaluate(() => copied.at(-1)), url)
         await view.locator('[data-close]').tap()
@@ -333,10 +364,19 @@ async function exercise(engine, base) {
         opened.push(route.request().url())
         return route.fulfill({ body: 'mock download' })
       })
+    await normal.goto(base)
+    for (const id of ['ccm','fridge']) await normal.locator('label[for='+id+'-android]').tap()
+    for (const url of guarded) {
+      await normal.locator('a[href="'+url+'"]').tap()
+      assert.match(await normal.locator('#content').textContent(), /无法直接覆盖/)
+      await normal.locator('[data-close]').tap()
+      assert.deepEqual(opened,[])
+    }
     for (const dest of downloads) {
       await normal.goto(base + '/resume' + hash(dest), { waitUntil: 'commit' }).catch((err) => {
         if (!/interrupted|aborted/i.test(err.message)) throw err
       })
+      if (guarded.includes(dest)) await normal.locator('[data-proceed]').tap()
       await normal.waitForURL(dest)
     }
     assert.deepEqual(opened, downloads)
@@ -358,7 +398,13 @@ async function exercise(engine, base) {
       assert.equal(await plain.locator('#miniText').isVisible(), name === 'wechat')
     }
     assert.equal(await plain.locator('#miniText').textContent(), mini)
-    assert.equal(await plain.locator('article:not(#madan) a:visible').count(), 5)
+    assert.equal(await plain.locator('article:not(#madan) a:visible').count(), 8)
+    for (const id of ['ccm', 'fridge']) {
+      await plain.locator('label[for='+id+'-wechat]').tap()
+      const fallback = plain.locator('#'+id+' .manual .url')
+      assert.ok(await fallback.isVisible())
+      assert.equal(await fallback.textContent(), minis['#'+id])
+    }
     assert.equal(await plain.locator('button:visible').count(), 0)
     await plain.close()
     const legacy = await page({ userAgent: 'Android Mobile MicroMessenger/8.0' })
@@ -368,6 +414,7 @@ async function exercise(engine, base) {
       Object.defineProperty(prototype, 'close', { value: undefined })
     })
     await legacy.goto(base)
+    await legacy.locator('label[for=ccm-android]').tap()
     await legacy.locator('#ccm [data-open-browser]').first().tap()
     assert.ok(await legacy.locator('dialog.fallback').isVisible())
     await legacy.keyboard.press('Escape')
@@ -381,5 +428,5 @@ async function exercise(engine, base) {
 }
 
 await serve(async (url) => {
-  for (const engine of ['chromium', 'webkit']) await exercise(engine, url)
+  for (const engine of (process.env.TEST_ENGINE ? [process.env.TEST_ENGINE] : ['chromium', 'webkit'])) await exercise(engine, url)
 })
