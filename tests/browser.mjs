@@ -22,6 +22,7 @@ const hash = (url) => '#dl=' + encodeURIComponent(url)
 const sizes = [
   [320, 568],
   [360, 720],
+  [375, 812],
   [390, 844],
   [430, 932],
   [768, 1024],
@@ -53,6 +54,59 @@ async function checkLayout(p) {
     return problems
   })
   assert.deepEqual(issues, [], 'touch and overflow at ' + p.viewportSize().width)
+}
+
+// Verify the labels themselves. A long title can wrap without overflowing the page.
+async function checkHeaders(p) {
+  const issues = await p.evaluate(async () => {
+    await document.fonts.ready
+    const failures = []
+    if (![...document.fonts].some((f) => f.family.includes('Snow Toolbox') && f.status === 'loaded'))
+      failures.push('missing title font')
+    for (const el of document.querySelectorAll('main h1, main h2')) {
+      if (el.offsetHeight > parseFloat(getComputedStyle(el).lineHeight) + 1)
+        failures.push(el.textContent)
+    }
+    const center = (el) => {
+      const box = el.getBoundingClientRect()
+      return box.top + box.height / 2
+    }
+    if (Math.abs(center(document.querySelector('h1')) - center(document.querySelector('#openGuide'))) > 2)
+      failures.push('guide wrapped')
+    for (const el of document.querySelectorAll('.head')) {
+      if (Math.abs(center(el.querySelector('.share')) - center(el.querySelector('.more'))) > 1)
+        failures.push('copy and more misaligned')
+    }
+    return failures
+  })
+  assert.deepEqual(issues, [], 'headers at ' + p.viewportSize().width)
+}
+
+async function checkMotion(p) {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await p.emulateMedia({ reducedMotion })
+    const result = await p.evaluate(async () => {
+      const lens = document.querySelector('.lens')
+      const labels = [...document.querySelectorAll('.routes label')]
+      const positions = () => labels.map((el) => el.getBoundingClientRect().x)
+      const before = positions()
+      for (const index of [0, 2, 0, 1]) labels[index].click()
+      const running = lens.getAnimations({ subtree: true })
+      const quiet = getComputedStyle(lens).transitionDuration === '0s' && running.length === 0
+      await Promise.allSettled(running.map((animation) => animation.finished))
+      const slider = lens.getBoundingClientRect()
+      const selected = document.querySelector('.choice:checked + label').getBoundingClientRect()
+      return {
+        quiet, before, after: positions(),
+        offset: Math.abs(slider.x + slider.width / 2 - selected.x - selected.width / 2),
+      }
+    })
+    assert.deepEqual(result.after, result.before)
+    assert.equal(result.quiet, reducedMotion === 'reduce')
+    assert.ok(result.offset < 1, 'lens aligned after rapid changes, offset ' + result.offset)
+    await checkRoute(p, 'android')
+  }
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
 }
 
 async function exercise(engine, base) {
@@ -103,6 +157,7 @@ async function exercise(engine, base) {
     assert.equal(await p.locator('details').getAttribute('open'), null)
     for (const [width, height] of sizes) {
       await p.setViewportSize({ width, height })
+      await checkHeaders(p)
       const heights = []
       for (const name of Object.keys(routes)) {
         await tap('label[for=' + name + ']')
@@ -128,6 +183,8 @@ async function exercise(engine, base) {
       assert.ok(await p.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       await close()
     }
+    await p.setViewportSize(mobile.viewport)
+    await checkMotion(p)
     await p.setViewportSize({ width: 320, height: 568 })
     for (const size of ['145%', '200%']) {
       await p.evaluate((font) => { document.documentElement.style.fontSize = font }, size)
@@ -158,7 +215,7 @@ async function exercise(engine, base) {
     for (const [group, ...urls] of groups) {
       const bar = group + ' > .actions'
       assert.deepEqual(await p.locator(bar + ' a').evaluateAll((links) => links.map((a) => a.href)), urls)
-      await tap(bar + ' .share')
+      await tap(group + (group.endsWith('details') ? ' > .actions .share' : ' > .head .share'))
       const txt = await copied()
       assert.deepEqual(txt.match(/https?:\/\/\S+/g), urls)
       assert.equal(txt.includes('\\n'), false)
@@ -167,6 +224,7 @@ async function exercise(engine, base) {
     }
     for (const id of ['#madan', '#ccm', '#fridge']) {
       await tap(id + ' .more')
+      assert.equal(await p.locator('dialog').getAttribute('data-palette'), id.slice(1))
       const urls = await p.locator(id + ' a').evaluateAll((links) => links.map((a) => a.href))
       if (id === '#madan') urls.push(mini)
       const rows = p.locator('dialog .row')
@@ -191,12 +249,17 @@ async function exercise(engine, base) {
     assert.match(await p.locator('.panel output').textContent(), /长按/)
     assert.equal(await p.locator('.row:last-child .url').textContent(), mini)
     await close()
+    await tap('#fridge .share')
+    assert.equal(await p.locator('dialog').getAttribute('data-palette'), 'fridge')
+    assert.equal(await p.locator('pre').textContent(), groups[2][1])
+    await close()
     await tap('#madan .share')
     assert.match(await p.locator('pre').textContent(), /https:\/\/madan.pages.dev\//)
     await close()
     await p.locator('#openGuide').focus()
     await p.keyboard.press('Enter')
     assert.match(await p.locator('#content').textContent(), /Safari.*作为网页 App 打开/)
+    assert.equal(await p.locator('dialog').getAttribute('data-palette'), 'madan')
     await p.keyboard.press('Escape')
     await p.locator('dialog[open]').waitFor({ state: 'detached' })
     assert.equal(await p.evaluate(() => document.activeElement.id), 'openGuide')
@@ -205,7 +268,7 @@ async function exercise(engine, base) {
     assert.equal(await visible(), false)
     assert.equal(await p.locator('textarea').count(), 0)
     await p.close()
-    console.log('  layout, share links, permission fallbacks, dialogs and focus ✓')
+    console.log('  headings, touch, glass, reduced motion, sharing, copy fallback, dialogs and focus ✓')
 
     for (const [ua, start] of [
       ['Android Mobile Chrome/141', 'android'],
@@ -247,6 +310,7 @@ async function exercise(engine, base) {
         assert.ok((await view.locator('#content').textContent()).includes(name))
         assert.equal(new URL(view.url()).hash, hash(url))
         assert.equal(await view.locator('dialog .url').textContent(), url)
+        assert.equal(await view.locator('dialog').getAttribute('data-palette'), android.includes(url) ? 'madan' : 'ccm')
         await view.locator('.copy').tap()
         assert.equal(await view.evaluate(() => copied.at(-1)), url)
         await view.locator('[data-close]').tap()
