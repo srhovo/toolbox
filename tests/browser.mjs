@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { launch, mobile, serve } from './shared.mjs'
+import { checkStreaming } from './streaming.mjs'
 
 const online = [
   'https://www.axureshow.com/project/pwVGoyaE/',
@@ -113,8 +114,51 @@ async function checkMotion(p) {
     assert.equal(result.quiet, reducedMotion === 'reduce')
     assert.ok(result.offset < 1, 'lens aligned after rapid changes, offset ' + result.offset)
     await checkRoute(p, 'android')
+    if (reducedMotion === 'reduce') {
+      const durations = await p.evaluate(() => {
+        const time = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo).transitionDuration
+        return [time('summary', '::after'), time('.lens span', '::before'), time('.lens span', '::after'), time('.share')]
+      })
+      assert.deepEqual(durations, ['0s', '0s', '0s', '0s'])
+    }
   }
   await p.emulateMedia({ reducedMotion: 'no-preference' })
+}
+
+// Recycled link rows must follow the current card, including its accessible names.
+async function checkReopen(p) {
+  const markup = '<b>备用</b> & 链接'
+  const url = 'https://example.invalid/?a=1&b=2'
+  const result = await p.evaluate(async ({ markup, url }) => {
+    const more = document.querySelector('#ccm .more')
+    const link = document.querySelector('#ccm a')
+    const mini = document.querySelector('#ccm .manual .url')
+    const original = [link.href, link.dataset.label, mini.textContent]
+    const panel = document.querySelector('#sheet')
+    const close = panel.querySelector('.close')
+    try {
+      more.focus({ preventScroll: true })
+      more.click()
+      panel.scrollTop = panel.scrollHeight
+      close.click()
+      link.href = url
+      link.dataset.label = markup
+      mini.textContent += '-new'
+      more.click()
+      const rows = panel.querySelectorAll('.row')
+      const title = rows[0].querySelector('b')
+      const button = rows[0].querySelector('.copy')
+      button.click()
+      await Promise.resolve()
+      const view = [title.textContent, title.childElementCount, button.getAttribute('aria-label'),
+        window.copied.at(-1), rows[7].querySelector('.url').textContent, panel.scrollTop]
+      close.click()
+      return [...view, document.activeElement === more, document.querySelector('#content').childElementCount]
+    } finally {
+      [link.href, link.dataset.label, mini.textContent] = original
+    }
+  }, { markup, url })
+  assert.deepEqual(result, [markup, 0, '复制' + markup + '链接', url, minis['#ccm'] + '-new', 0, true, 0])
 }
 
 async function exercise(engine, base) {
@@ -256,6 +300,7 @@ async function exercise(engine, base) {
       }
       await close()
     }
+    await checkReopen(p)
     await p.evaluate(() => (window.deny = true))
     await tap('#fridge .share')
     assert.deepEqual((await copied()).match(/https?:\/\/\S+/g), groups[2].slice(1))
@@ -422,6 +467,7 @@ async function exercise(engine, base) {
     await legacy.close()
     assert.deepEqual(errors, [])
     console.log('  WeChat / QQ UA, download hand-off, invalid fragments, script-free links ✓')
+    await checkStreaming(b)
   } finally {
     await b.close()
   }

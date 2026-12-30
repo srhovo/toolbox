@@ -1,9 +1,17 @@
 import { chromium, webkit } from 'playwright'
+import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 
 export const current = await readFile(new URL('../index.html', import.meta.url))
+// Same cards, URLs, artwork and fonts as the candidate. A file also works in shallow clones.
+export async function baseline() {
+  if (process.env.BASELINE_HTML) return readFile(process.env.BASELINE_HTML)
+  return execFileSync('git', ['show', '391f097391dfa736f4b95f11becc2f396ac458cd:index.html'], {
+    cwd: new URL('..', import.meta.url),
+  })
+}
 export const mobile = {
   viewport: { width: 390, height: 844 },
   hasTouch: true,
