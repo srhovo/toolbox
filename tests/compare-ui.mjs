@@ -86,4 +86,5 @@ await serve(async (base) => {
       await browser.close()
     }
   }
-}, await baseline())
+// The only intentional visual change is the new usage note.
+}, (await baseline()).toString().replace(/  <\/main>/, '    <p id="gesture" style="text-align:center;font-size:.85rem">网页和安卓入口轻点复制并打开，长按只复制</p>\n  </main>'))

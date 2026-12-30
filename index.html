@@ -193,6 +193,7 @@
     .choice[id$="wechat"]:checked ~ .lens span::after {transform:translateX(4%)}
     .routes label:active ~ .lens span::before {transform:scale(1.035,.92);transition-duration:.08s}
     .routes .actions {grid-column:1/-1;margin-top:13px}
+    .routes a {-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
     .routes .btn {flex-direction:column;min-height:66px;gap:3px}
     .routes small {font-size:.8rem;line-height:1.4;font-weight:450;color:#625e7c}
     .routes .primary small {color:#534980}
@@ -427,17 +428,67 @@
     const wechat = /MicroMessenger/i.test(ua)
     const route = wechat ? 'wechat' : /Android/i.test(ua) ? 'android' : ''
     const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
-    const client = !mobile ? '' : wechat ? '微信' : /\bQQ\/\d/i.test(ua) ? 'QQ' : ''
+    const client = !mobile ? '' : wechat ? '微信' : /\bQQ\/\d/i.test(ua) ? 'QQ' : /; wv\)|iP(?:hone|ad|od).*AppleWebKit(?!.*Safari)/i.test(ua) ? '当前应用' : ''
     function select() {
       if (route) document.currentScript.parentNode.querySelector('.choice[id$="' + route + '"]').checked = true
     }
     // Intercept guarded taps even while the dialog is still loading.
     const page = {ua, client, select}
+    function entry(target) {
+      const a = target.closest('.routes a')
+      if (!a || a.closest('.routes').querySelector('[id$="wechat"]:checked')) return
+      return a
+    }
+    let press, blocked, last
+    function cancelPress() {
+      if (!press) return
+      clearTimeout(press.timer)
+      blocked = press.a
+      press = null
+    }
+    document.addEventListener('pointerdown', e => {
+      cancelPress()
+      if (!e.isPrimary || e.button !== 0) return
+      blocked = null
+      const a = entry(e.target)
+      if (!a) return
+      const timer = setTimeout(() => {
+        cancelPress()
+        const run = () => page.copy(a.href,{palette:a.closest('article').id})
+        if (page.copy) run()
+        else document.addEventListener('DOMContentLoaded',run,{once:true})
+      },550)
+      press = {a,timer,id:e.pointerId,x:e.clientX,y:e.clientY}
+    })
+    document.addEventListener('pointermove', e => {
+      if (press && e.pointerId === press.id && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10) cancelPress()
+    })
+    document.addEventListener('pointerup', e => {
+      if (press && e.pointerId === press.id) {
+        clearTimeout(press.timer)
+        press = null
+      }
+    })
+    document.addEventListener('contextmenu', e => {
+      if (entry(e.target) && (press || blocked === entry(e.target)) && e.pointerType !== 'mouse') e.preventDefault()
+    })
+    document.addEventListener('pointercancel',cancelPress)
+    document.addEventListener('scroll',cancelPress,true)
+    window.addEventListener('blur',cancelPress)
+    window.addEventListener('pageshow',() => { last = null })
     document.addEventListener('click', event => {
       const {target} = event
       const el = target.closest('button,a,dialog')
       if (!el) return
       if (el.localName === 'a') {
+        if (entry(el) && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          event.preventDefault()
+          if ((event.detail && blocked === el) || (last?.el === el && performance.now()-last.time < 650)) return
+          last = {el,time:performance.now()}
+          if (page.visit) page.visit(el)
+          else document.addEventListener('DOMContentLoaded', () => page.visit(el), {once:true})
+          return
+        }
         if (!el.hasAttribute('data-open-browser') || (!client && !el.hasAttribute('data-migrate'))) return
         event.preventDefault()
       }
@@ -514,13 +565,13 @@
         <script>toolbox.select()</script>
         <span class="lens" aria-hidden="true"><span></span></span>
         <div class="actions">
-          <a class="btn primary quick" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/pwVGoyaE/">
+          <a class="btn primary quick" aria-describedby="gesture" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/pwVGoyaE/">
             <span class="online">快速打开</span><span class="wechat">微信内打开</span><small>可能略有遮挡</small>
           </a>
-          <a class="btn online" data-label="无遮挡版（原入口）" href="https://madan.pages.dev/">无遮挡版<small>原入口</small></a>
-          <a class="btn online" data-label="无遮挡备用（GitHub）" href="https://srhovo.github.io/madan/">无遮挡备用<small>GitHub</small></a>
-          <a class="btn primary android" data-open-browser data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/madanqi-android">下载 App<small>蒲公英</small></a>
-          <a class="btn android" data-open-browser data-label="安卓备用下载（浏览器打开）" href="https://gh-proxy.com/https://github.com/srhovo/madan/releases/download/v8.4.58/madan-8.4.58.apk">备用下载<small>APK · 8.4.58</small></a>
+          <a class="btn online" aria-describedby="gesture" data-label="无遮挡版（原入口）" href="https://madan.pages.dev/">无遮挡版<small>原入口</small></a>
+          <a class="btn online" aria-describedby="gesture" data-label="无遮挡备用（GitHub）" href="https://srhovo.github.io/madan/">无遮挡备用<small>GitHub</small></a>
+          <a class="btn primary android" data-open-browser aria-describedby="gesture" data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/madanqi-android">下载 App<small>蒲公英</small></a>
+          <a class="btn android" data-open-browser aria-describedby="gesture" data-label="安卓备用下载（浏览器打开）" href="https://gh-proxy.com/https://github.com/srhovo/madan/releases/download/v8.4.58/madan-8.4.58.apk">备用下载<small>APK · 8.4.58</small></a>
           <button class="btn wechat" data-mini>复制小程序链接<small>AxureShow</small></button>
         </div>
         <p>
@@ -565,13 +616,13 @@
         <script>toolbox.select()</script>
         <span class="lens" aria-hidden="true"><span></span></span>
         <div class="actions">
-          <a class="btn primary online" data-label="网页版（原入口）" href="https://xiaxueccm.pages.dev/">打开网页版<small>原入口</small></a>
-          <a class="btn online" data-label="备用网页版（GitHub）" href="https://srhovo.github.io/ccm/">备用网页<small>GitHub</small></a>
-          <a class="btn quick" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/87tqoLph/">
+          <a class="btn primary online" aria-describedby="gesture" data-label="网页版（原入口）" href="https://xiaxueccm.pages.dev/">打开网页版<small>原入口</small></a>
+          <a class="btn online" aria-describedby="gesture" data-label="备用网页版（GitHub）" href="https://srhovo.github.io/ccm/">备用网页<small>GitHub</small></a>
+          <a class="btn quick" aria-describedby="gesture" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/87tqoLph/">
             <span class="online">快速打开</span><span class="wechat">微信内打开</span><small>艾可秀</small>
           </a>
-          <a class="btn primary android" data-open-browser data-migrate data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/xueccm">下载 App<small>蒲公英</small></a>
-          <a class="btn android" data-open-browser data-migrate data-label="安卓备用下载（浏览器打开）" href="https://xiaxueccm.pages.dev/ccm-2.0.1.apk">备用下载<small>APK · 2.0.1</small></a>
+          <a class="btn primary android" data-open-browser data-migrate aria-describedby="gesture" data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/xueccm">下载 App<small>蒲公英</small></a>
+          <a class="btn android" data-open-browser data-migrate aria-describedby="gesture" data-label="安卓备用下载（浏览器打开）" href="https://xiaxueccm.pages.dev/ccm-2.0.1.apk">备用下载<small>APK · 2.0.1</small></a>
           <button class="btn wechat" data-mini>复制小程序链接<small>AxureShow</small></button>
         </div>
         <p>
@@ -624,13 +675,13 @@
         <script>toolbox.select()</script>
         <span class="lens" aria-hidden="true"><span></span></span>
         <div class="actions">
-          <a class="btn primary online" data-label="网页版（原入口）" href="https://srhovo.github.io/FridgeChef/">打开网页版<small>原入口</small></a>
-          <a class="btn online" data-label="备用网页版（Cloudflare）" href="https://xiaxuefridge.pages.dev/">备用网页<small>Cloudflare</small></a>
-          <a class="btn quick" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/W2dy17fD/">
+          <a class="btn primary online" aria-describedby="gesture" data-label="网页版（原入口）" href="https://srhovo.github.io/FridgeChef/">打开网页版<small>原入口</small></a>
+          <a class="btn online" aria-describedby="gesture" data-label="备用网页版（Cloudflare）" href="https://xiaxuefridge.pages.dev/">备用网页<small>Cloudflare</small></a>
+          <a class="btn quick" aria-describedby="gesture" data-label="快速版（微信可直开）" href="https://www.axureshow.com/project/W2dy17fD/">
             <span class="online">快速打开</span><span class="wechat">微信内打开</span><small>艾可秀</small>
           </a>
-          <a class="btn primary android" data-open-browser data-migrate data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/bingxiangguanjia">下载 App<small>蒲公英</small></a>
-          <a class="btn android" data-open-browser data-migrate data-label="安卓备用下载（浏览器打开）" href="https://xiaxuefridge.pages.dev/fridge-1.0.1.apk">备用下载<small>APK · 1.0.1</small></a>
+          <a class="btn primary android" data-open-browser data-migrate aria-describedby="gesture" data-label="安卓下载（浏览器打开）" href="https://www.pgyer.com/bingxiangguanjia">下载 App<small>蒲公英</small></a>
+          <a class="btn android" data-open-browser data-migrate aria-describedby="gesture" data-label="安卓备用下载（浏览器打开）" href="https://xiaxuefridge.pages.dev/fridge-1.0.1.apk">备用下载<small>APK · 1.0.1</small></a>
           <button class="btn wechat" data-mini>复制小程序链接<small>AxureShow</small></button>
         </div>
         <p>
@@ -642,6 +693,7 @@
         <div class="manual"><span class="wechat url">#小程序://AxureShow/lv7UwBYhuF7kuNq</span></div>
       </div>
     </article>
+    <p id="gesture" style="text-align:center;font-size:.85rem">网页和安卓入口轻点复制并打开，长按只复制</p>
   </main>
   <dialog id="sheet" aria-labelledby="title">
     <div class="panel">
@@ -726,7 +778,7 @@
       sheet.scrollTop = 0
     }
     function clearDownload() {
-      if (!location.hash.startsWith('#dl=')) return
+      if (!/^#(dl|go)=/.test(location.hash)) return
       try { history.replaceState(history.state, '', location.pathname + location.search) }
       catch { location.hash = '' }
     }
@@ -756,7 +808,7 @@
       if (value.textContent !== url) value.textContent = url
       content.appendChild(row)
     }
-    async function copy(text, {success = '链接已复制', palette} = {}) {
+    async function copy(text, {success = '链接已复制', palette, visiting = false} = {}) {
       let ok = false
       try {
         if (window.isSecureContext && navigator.clipboard) {
@@ -776,11 +828,35 @@
         field.remove()
         if (focus) focus.focus({preventScroll:true})
       }
+      if (visiting) return ok
       if (!ok && !sheet.hasAttribute('open')) {
         open('手动复制','<p>请长按下方文字复制。</p><pre class="url"></pre>',palette, () => {
           content.lastChild.textContent = text
         })
       } else message(ok ? success : '请长按链接手动复制')
+    }
+    toolbox.copy = copy
+    function promptWeb(link) {
+      currentDownload = link.href
+      const browser = /iPhone|iPad|iPod/i.test(ua) ? 'Safari' : '浏览器'
+      open('打开链接',
+        '<p>点右上角菜单，选择「在' + browser + '中打开」。如果没有此选项，请复制下方链接到浏览器。</p>' +
+        '<button class="btn web" data-direct>在当前页面打开</button>',link.closest('article').id,() => {
+          linkRow(0,'网页版',link.href)
+          content.querySelector('[data-direct]').onclick = () => { close(); location.assign(link.href) }
+        })
+    }
+    toolbox.visit = async link => {
+      // Keep navigation responsive even if a clipboard permission prompt stalls.
+      const copying = copy(link.href,{visiting:true})
+      if (isApp(link) && (client || link.hasAttribute('data-migrate'))) return toolbox.activate(link,link)
+      if (client) {
+        const hash = '#go=' + encodeURIComponent(link.href)
+        try { history.replaceState(history.state,'',hash) } catch { location.hash = hash }
+        return promptWeb(link)
+      }
+      await Promise.race([copying,new Promise(resolve => setTimeout(resolve,250))])
+      location.assign(link.href)
     }
     const migrationText = card => card.id === 'ccm'
       ? '旧版无法直接覆盖。请先在旧版导出账本，确认备份可用后再卸载旧版、安装新版并导入。'
@@ -814,15 +890,16 @@
           '<ol><li><span>轻点右上角的「···」。</span></li><li><span>选择「在浏览器中打开」，继续前往下载页。</span></li></ol>',card.id,fill)
       }
     }
-    // Only resume listed downloads.
+    // Keep web and download allowlists separate.
     function resume() {
-      if (!location.hash.startsWith('#dl=')) {
+      if (!/^#(dl|go)=/.test(location.hash)) {
         if (currentDownload) close()
         return
       }
       let url
       try { url = decodeURIComponent(location.hash.slice(4)) } catch {}
-      const allowed = [...document.querySelectorAll('a[data-open-browser]')].find(a => a.href === url)
+      const web = location.hash.startsWith('#go=')
+      const allowed = [...document.querySelectorAll(web ? '.routes a:not([data-open-browser])' : 'a[data-open-browser]')].find(a => a.href === url)
       if (!allowed) {
         clearDownload()
         if (currentDownload) close()
@@ -830,6 +907,7 @@
       }
       if (!client && allowed.hasAttribute('data-migrate')) confirmMigration(allowed)
       else if (!client) { clearDownload(); location.replace(allowed.href) }
+      else if (web) promptWeb(allowed)
       else if (currentDownload !== allowed.href) promptDownload(allowed,client)
     }
 
